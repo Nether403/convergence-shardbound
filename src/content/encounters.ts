@@ -1,0 +1,530 @@
+import type { EncounterDefinition, GameContent } from "./schema";
+
+export const encounterSceneIds: Record<string, string> = {
+  "encounter.prologue.burning-furrow": "prologue.burning-furrow",
+  "encounter.glass.mirror-feast": "region.glass.mirror-feast",
+  "encounter.glass.hunter": "region.glass.hunter",
+  "encounter.drowned.witness-vault": "region.drowned.witness-vault",
+  "encounter.crown.oath-lines": "region.crown.oath-lines",
+  "encounter.crown.siege": "region.crown.siege",
+};
+
+export const encounterDefinitions: EncounterDefinition[] = [
+  {
+    id: "encounter.prologue.burning-furrow",
+    name: "The Wreck's Burning Name",
+    description: "Runes and vessel controls name one another while blue fire closes every path across the furrow.",
+    startingZone: "near",
+    guard: 3,
+    resolve: 3,
+    maximumRounds: 12,
+    intents: [
+      {
+        id: "intent.burning-furrow.blue-fire-sweep",
+        telegraph: "The hull's split flank drinks in the runes, then combs blue fire across the furrow at knee height.",
+        targetZones: ["close", "near"],
+        damage: 1,
+        strain: 1,
+      },
+      {
+        id: "intent.burning-furrow.rune-collapse",
+        telegraph: "Every name carved in the soil rises above the distant ridge, poised to fall as one burning sentence.",
+        targetZones: ["far"],
+        damage: 2,
+        strain: 1,
+      },
+      {
+        id: "intent.burning-furrow.sealing-hull",
+        telegraph: "Iron ribs draw together around the opening, squeezing heat and impossible instructions toward the wreck.",
+        targetZones: ["close"],
+        damage: 2,
+        strain: 1,
+      },
+    ],
+    actions: [
+      {
+        id: "action.burning-furrow.name-the-door",
+        label: "Name the breach a door",
+        description: "Invoke Names Bind so the vessel must honor the opening as a passage.",
+        type: "invoke-law",
+        track: "resolve",
+        amount: 2,
+        strain: 1,
+        minimumLoyalty: 0,
+        once: true,
+      },
+      {
+        id: "action.burning-furrow.caldrin-shield",
+        label: "Follow Caldrin's shield line",
+        description: "Caldrin reads the fire like a cavalry charge and opens a hard path through it.",
+        type: "assist",
+        track: "guard",
+        amount: 2,
+        strain: 0,
+        characterId: "character.caldrin",
+        minimumLoyalty: 0,
+        once: true,
+      },
+    ],
+    outcomes: {
+      guard: {
+        to: "prologue.other-anchor",
+        summary: "You break through the fire before the hull can close, and Caldrin sees you hold the line beside him.",
+        effects: [{ type: "adjust-loyalty", characterId: "character.caldrin", amount: 1 }],
+      },
+      resolve: {
+        to: "prologue.other-anchor",
+        summary: "You read the joined runes and controls, proving that the fallen dragon is a vessel rather than a tomb.",
+        effects: [{ type: "add-knowledge", knowledgeId: "knowledge.wreck-is-vessel" }],
+      },
+      defeated: {
+        to: "prologue.other-anchor",
+        summary: "The fire throws you through the breach. You wake inside the wreck with its contradictions still burning in you.",
+        effects: [{ type: "adjust-strain", amount: 2 }],
+      },
+    },
+  },
+  {
+    id: "encounter.glass.mirror-feast",
+    name: "The Feast in the Mirrors",
+    description: "The empty chair gathers a many-jointed guest from every frightened reflection beneath the orchard.",
+    startingZone: "near",
+    guard: 4,
+    resolve: 5,
+    maximumRounds: 12,
+    intents: [
+      {
+        id: "intent.mirror-feast.reflected-antlers",
+        telegraph: "Antlers branch through the nearest mirrors, and each silver tine angles toward the crowded table.",
+        targetZones: ["close", "near"],
+        damage: 1,
+        strain: 2,
+      },
+      {
+        id: "intent.mirror-feast.empty-chair-gaze",
+        telegraph: "The empty chair turns by itself; every reflection at the far end lifts its face to meet your eyes.",
+        targetZones: ["far"],
+        damage: 1,
+        strain: 2,
+      },
+      {
+        id: "intent.mirror-feast.shard-rain",
+        telegraph: "Hairline cracks race through the canopy mirrors, outlining a storm of inward-pointing glass.",
+        targetZones: ["near", "far"],
+        damage: 2,
+        strain: 1,
+      },
+    ],
+    actions: [
+      {
+        id: "action.mirror-feast.deny-attention",
+        label: "Starve the reflected guest",
+        description: "Invoke Attention Feeds the Hunter and refuse the mirrors the witness they need.",
+        type: "invoke-law",
+        track: "resolve",
+        amount: 3,
+        strain: 1,
+        minimumLoyalty: 0,
+        once: true,
+      },
+      {
+        id: "action.mirror-feast.nettle-covers-chair",
+        label: "Take Nettle's thorncloth",
+        description: "Nettle casts a living cloth over the empty chair, severing the Huntsman's strongest reflection.",
+        type: "assist",
+        track: "guard",
+        amount: 2,
+        strain: 0,
+        characterId: "character.nettle",
+        minimumLoyalty: 1,
+        once: true,
+      },
+    ],
+    outcomes: {
+      guard: {
+        to: "region.glass.old-well",
+        summary: "You shatter the mirrors without granting their guest a face, and the sudden silence clears your thoughts.",
+        effects: [{ type: "adjust-strain", amount: -1 }],
+      },
+      resolve: {
+        to: "region.glass.old-well",
+        summary: "You cover the empty chair and lead Pip out, making the feast protect a child instead of offering one.",
+        effects: [
+          { type: "adjust-reputation", factionId: "faction.independents", amount: 1 },
+          { type: "add-promise", promiseId: "promise.protect-pip" },
+        ],
+      },
+      defeated: {
+        to: "region.glass.old-well",
+        summary: "Nettle drags you from the mirror storm, but Larkglass sees the Huntsman grow fat on the failed feast.",
+        effects: [
+          { type: "adjust-strain", amount: 2 },
+          { type: "adjust-reputation", factionId: "faction.independents", amount: -1 },
+        ],
+      },
+    },
+  },
+  {
+    id: "encounter.glass.hunter",
+    name: "The Glass Huntsman",
+    description: "A predator assembled from communal terror stalks every polished surface while the village struggles not to watch.",
+    startingZone: "near",
+    guard: 6,
+    resolve: 4,
+    maximumRounds: 12,
+    intents: [
+      {
+        id: "intent.glass-hunter.antler-charge",
+        telegraph: "The Huntsman lowers moon-scraping antlers; a hundred reflections lean forward before the body moves.",
+        targetZones: ["near", "far"],
+        damage: 2,
+        strain: 1,
+      },
+      {
+        id: "intent.glass-hunter.counting-claws",
+        telegraph: "It counts the closest heartbeats on glass claws, giving each frightened glance a number.",
+        targetZones: ["close"],
+        damage: 2,
+        strain: 2,
+      },
+      {
+        id: "intent.glass-hunter.borrowed-faces",
+        telegraph: "The monster opens its ribs and shows the villagers' faces inside, all staring toward the middle distance.",
+        targetZones: ["near"],
+        damage: 1,
+        strain: 2,
+      },
+      {
+        id: "intent.glass-hunter.mirror-pounce",
+        telegraph: "Its outline vanishes from the orchard and appears in the farthest intact pane, crouched to spring backward through space.",
+        targetZones: ["far"],
+        damage: 3,
+        strain: 1,
+      },
+    ],
+    actions: [
+      {
+        id: "action.glass-hunter.close-the-audience",
+        label: "Forbid the Huntsman's audience",
+        description: "Invoke Attention Feeds the Hunter aloud, teaching the village that every withheld gaze makes it smaller.",
+        type: "invoke-law",
+        track: "resolve",
+        amount: 3,
+        strain: 1,
+        minimumLoyalty: 0,
+        once: true,
+      },
+      {
+        id: "action.glass-hunter.nettle-thorn-path",
+        label: "Run Nettle's thorn path",
+        description: "Nettle raises a hedge between the villagers and every reflective surface, exposing the creature's brittle body.",
+        type: "assist",
+        track: "guard",
+        amount: 3,
+        strain: 0,
+        characterId: "character.nettle",
+        minimumLoyalty: 1,
+        once: true,
+      },
+    ],
+    outcomes: {
+      guard: {
+        to: "region.glass.reckoning",
+        summary: "Your voice holds the village together while the last solid pieces of the Huntsman break apart unseen.",
+        effects: [
+          { type: "adjust-reputation", factionId: "faction.independents", amount: 2 },
+          { type: "add-knowledge", knowledgeId: "knowledge.hunter-starves-without-attention" },
+        ],
+      },
+      resolve: {
+        to: "region.glass.reckoning",
+        summary: "Pip leads the counting song backward until neighbors see one another and the Huntsman loses its audience.",
+        effects: [
+          { type: "add-knowledge", knowledgeId: "knowledge.hunter-starves-without-attention" },
+          { type: "adjust-loyalty", characterId: "character.nettle", amount: 1 },
+          { type: "adjust-reputation", factionId: "faction.independents", amount: 1 },
+        ],
+      },
+      defeated: {
+        to: "region.glass.reckoning",
+        summary: "The village pulls you from beneath the antlers, but their fear has given the dying Huntsman one final shape.",
+        effects: [
+          { type: "adjust-strain", amount: 2 },
+          { type: "adjust-loyalty", characterId: "character.nettle", amount: -1 },
+          { type: "adjust-reputation", factionId: "faction.independents", amount: -1 },
+        ],
+      },
+    },
+  },
+  {
+    id: "encounter.drowned.witness-vault",
+    name: "The Witness Vault",
+    description: "An archive of black lenses tries to classify forbidden memories while unobserved corridors dissolve into foam.",
+    startingZone: "far",
+    guard: 5,
+    resolve: 5,
+    maximumRounds: 12,
+    intents: [
+      {
+        id: "intent.witness-vault.audit-focus",
+        telegraph: "A ring of distant lenses irises open, fixing your outline beneath a red PROPERTY classification.",
+        targetZones: ["far"],
+        damage: 1,
+        strain: 2,
+      },
+      {
+        id: "intent.witness-vault.coral-lock",
+        telegraph: "Coral archive doors grow teeth around the nearest walkways as their witness lamps wink out.",
+        targetZones: ["close", "near"],
+        damage: 2,
+        strain: 1,
+      },
+      {
+        id: "intent.witness-vault.erasure-wave",
+        telegraph: "The audit seal flashes white; names peel from memory packets and race outward in a widening ring.",
+        targetZones: ["near", "far"],
+        damage: 1,
+        strain: 3,
+      },
+    ],
+    actions: [
+      {
+        id: "action.witness-vault.observe-the-erased",
+        label: "Hold the erased in observation",
+        description: "Invoke Observation Fixes Reality and force the vault to keep every forbidden witness materially present.",
+        type: "invoke-law",
+        track: "guard",
+        amount: 2,
+        strain: 1,
+        minimumLoyalty: 0,
+        once: true,
+      },
+      {
+        id: "action.witness-vault.iona-counter-audit",
+        label: "Accept Iona-7's counter-audit",
+        description: "Iona-7 floods the classifiers with her own chosen name and opens a route to the buried record.",
+        type: "assist",
+        track: "resolve",
+        amount: 3,
+        strain: 0,
+        characterId: "character.iona-7",
+        minimumLoyalty: 1,
+        once: true,
+      },
+    ],
+    outcomes: {
+      guard: {
+        to: "region.drowned.memory-reef",
+        summary: "You trace the forbidden record past the classifiers and recover the choice at the root of Iona-7's existence.",
+        effects: [{ type: "add-knowledge", knowledgeId: "knowledge.iona-was-a-voluntary-copy" }],
+      },
+      resolve: {
+        to: "region.drowned.memory-reef",
+        summary: "The audit seal breaks, releasing the erased synthetic witnesses and the institutional truth buried with them.",
+        effects: [
+          { type: "add-knowledge", knowledgeId: "knowledge.audit-erased-synthetic-witnesses" },
+          { type: "adjust-reputation", factionId: "faction.unmade", amount: 1 },
+          { type: "adjust-strain", amount: 1 },
+        ],
+      },
+      defeated: {
+        to: "region.drowned.memory-reef",
+        summary: "Iona-7 hauls you through a corridor as it dissolves, losing part of the record and part of her trust in your witness.",
+        effects: [
+          { type: "adjust-strain", amount: 2 },
+          { type: "adjust-loyalty", characterId: "character.iona-7", amount: -1 },
+        ],
+      },
+    },
+  },
+  {
+    id: "encounter.crown.oath-lines",
+    name: "The Lines That Bind",
+    description: "Coerced oaths drag soldiers toward the walls while artillery observations harden a doomed future into fact.",
+    startingZone: "far",
+    guard: 5,
+    resolve: 5,
+    maximumRounds: 12,
+    intents: [
+      {
+        id: "intent.oath-lines.artillery-reading",
+        telegraph: "Blue lenses bracket the far archive windows, counting down until their target becomes an observed certainty.",
+        targetZones: ["far"],
+        damage: 3,
+        strain: 1,
+      },
+      {
+        id: "intent.oath-lines.gold-thread-snare",
+        telegraph: "Gold oath-lines whip low across the archive, tightening around every body near the vow ledgers.",
+        targetZones: ["close", "near"],
+        damage: 1,
+        strain: 2,
+      },
+      {
+        id: "intent.oath-lines.converging-proof",
+        telegraph: "The gun grid and crown threads align through the middle hall, turning fear and evidence into one killing line.",
+        targetZones: ["near"],
+        damage: 2,
+        strain: 2,
+      },
+    ],
+    actions: [
+      {
+        id: "action.oath-lines.renew-the-vow",
+        label: "Demand the vows renew themselves",
+        description: "Invoke Oaths Have Weight so every coerced promise must ask its bearer for consent again.",
+        type: "invoke-law",
+        track: "resolve",
+        amount: 3,
+        strain: 1,
+        minimumLoyalty: 0,
+        once: true,
+      },
+      {
+        id: "action.oath-lines.caldrin-old-route",
+        label: "Take Caldrin's old chapel route",
+        description: "Caldrin leads you beneath the observation grid to the artillery lenses he once failed to silence.",
+        type: "assist",
+        track: "guard",
+        amount: 3,
+        strain: 0,
+        characterId: "character.caldrin",
+        minimumLoyalty: 1,
+        once: true,
+      },
+    ],
+    outcomes: {
+      guard: {
+        to: "region.crown.siege",
+        summary: "You cross the observation grid and blind the guns before their prediction can become the city's wound.",
+        effects: [
+          { type: "adjust-reputation", factionId: "faction.concord", amount: 1 },
+          { type: "adjust-loyalty", characterId: "character.cassian-vek", amount: 1 },
+        ],
+      },
+      resolve: {
+        to: "region.crown.siege",
+        summary: "The protection oaths loosen into freely renewed promises, and Elowen accepts the limit they place on her crown.",
+        effects: [
+          { type: "adjust-reputation", factionId: "faction.independents", amount: 1 },
+          { type: "add-knowledge", knowledgeId: "knowledge.oaths-can-require-consent" },
+          { type: "adjust-loyalty", characterId: "character.elowen-marr", amount: 1 },
+        ],
+      },
+      defeated: {
+        to: "region.crown.siege",
+        summary: "The archive collapses under oath-light and ranging fire. You escape, but both armies read the failure as permission.",
+        effects: [
+          { type: "adjust-strain", amount: 2 },
+          { type: "adjust-reputation", factionId: "faction.independents", amount: -1 },
+        ],
+      },
+    },
+  },
+  {
+    id: "encounter.crown.siege",
+    name: "The Self-Fulfilling Siege",
+    description: "Two armies enact the future their vows and forecasts demand while the river gate and command relay remain contested.",
+    startingZone: "near",
+    guard: 7,
+    resolve: 5,
+    maximumRounds: 12,
+    intents: [
+      {
+        id: "intent.crown-siege.predicted-volley",
+        telegraph: "Eastern targeting marks settle over the far bridge; the array announces the volley seconds before fingers tighten.",
+        targetZones: ["far"],
+        damage: 3,
+        strain: 1,
+      },
+      {
+        id: "intent.crown-siege.oathbound-charge",
+        telegraph: "Gold vows flare across the western line, pulling shield and spear toward anyone holding the river gate.",
+        targetZones: ["close", "near"],
+        damage: 2,
+        strain: 2,
+      },
+      {
+        id: "intent.crown-siege.bridge-collapse",
+        telegraph: "Observed cracks and oath-lit footfalls meet beneath the bridge's center span, where stone begins to forget it can hold.",
+        targetZones: ["near"],
+        damage: 3,
+        strain: 1,
+      },
+      {
+        id: "intent.crown-siege.command-backwash",
+        telegraph: "The relay repeats Theron's first-fire order through every distance at once, turning retreat into disobedience.",
+        targetZones: ["close", "far"],
+        damage: 1,
+        strain: 3,
+      },
+    ],
+    actions: [
+      {
+        id: "action.crown-siege.expose-the-order",
+        label: "Make the first order observable",
+        description: "Invoke Observation Fixes Reality to strip prediction from the relay and expose the human command beneath it.",
+        type: "invoke-law",
+        track: "resolve",
+        amount: 3,
+        strain: 2,
+        minimumLoyalty: 0,
+        once: true,
+      },
+      {
+        id: "action.crown-siege.caldrin-river-signal",
+        label: "Answer Caldrin's river signal",
+        description: "Caldrin opens the old gate sequence while you hold the mechanism against both armies' advance.",
+        type: "assist",
+        track: "guard",
+        amount: 3,
+        strain: 0,
+        characterId: "character.caldrin",
+        minimumLoyalty: 1,
+        once: true,
+      },
+    ],
+    outcomes: {
+      guard: {
+        to: "region.crown.verdict",
+        summary: "You hold the river gate until Caldrin breaks the charge, and floodwater divides the armies without choosing a victor.",
+        effects: [
+          { type: "adjust-loyalty", characterId: "character.caldrin", amount: 1 },
+          { type: "adjust-reputation", factionId: "faction.independents", amount: 2 },
+        ],
+      },
+      resolve: {
+        to: "region.crown.verdict",
+        summary: "The relay yields its hidden command, exposing Theron rather than fate as the author of the first shot.",
+        effects: [
+          { type: "add-knowledge", knowledgeId: "knowledge.theron-ordered-first-shot" },
+          { type: "adjust-loyalty", characterId: "character.theron-voss", amount: -2 },
+        ],
+      },
+      defeated: {
+        to: "region.crown.verdict",
+        summary: "Caldrin pulls you from the flooded mechanism after the first volley. The battle stops, but not before it claims its proof.",
+        effects: [
+          { type: "adjust-strain", amount: 2 },
+          { type: "adjust-loyalty", characterId: "character.caldrin", amount: -1 },
+          { type: "adjust-reputation", factionId: "faction.independents", amount: -1 },
+        ],
+      },
+    },
+  },
+];
+
+export function attachEncounters(content: GameContent): GameContent {
+  const encounterBySceneId = new Map(
+    encounterDefinitions.map((encounter) => [encounterSceneIds[encounter.id], encounter.id]),
+  );
+
+  return {
+    ...content,
+    encounters: encounterDefinitions,
+    scenes: content.scenes.map((scene) => {
+      const encounterId = encounterBySceneId.get(scene.id);
+      return encounterId ? { ...scene, encounterId, choices: [] } : scene;
+    }),
+  };
+}

@@ -28,6 +28,8 @@ describe("createInitialState", () => {
       knowledge: [],
       promises: [],
       inventory: [],
+      activeEncounter: null,
+      encounterOutcomes: {},
     });
   });
 });

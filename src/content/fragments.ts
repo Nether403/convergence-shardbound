@@ -11,6 +11,7 @@ export function mergeContent(base: GameContent, ...fragments: ContentFragment[])
       worlds: [...merged.worlds, ...fragment.worlds],
       characters: [...merged.characters, ...fragment.characters],
       scenes: [...merged.scenes, ...fragment.scenes],
+      encounters: [...merged.encounters, ...fragment.encounters],
     }),
     {
       ...base,
@@ -19,6 +20,7 @@ export function mergeContent(base: GameContent, ...fragments: ContentFragment[])
       worlds: [...base.worlds],
       characters: [...base.characters],
       scenes: [...base.scenes],
+      encounters: [...base.encounters],
     },
   );
 }

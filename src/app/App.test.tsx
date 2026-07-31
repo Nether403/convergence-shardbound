@@ -1,9 +1,12 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AudioController, type AudioFactory } from "../audio/audio-controller";
-import { App, createAnchorState } from "./App";
+import { createSession, parseSessionJson, serializeSession } from "../engine/save";
+import { SessionStore, type KeyValueStorage } from "../engine/session-store";
+import { createInitialState } from "../engine/state";
+import { App, createAnchorState, ORIGINS, ROLES } from "./App";
 
 class FakeAudio {
   src = "";
@@ -23,6 +26,22 @@ class FakeAudio {
   }
 }
 
+class MemoryStorage implements KeyValueStorage {
+  readonly values = new Map<string, string>();
+
+  getItem(key: string): string | null {
+    return this.values.get(key) ?? null;
+  }
+
+  setItem(key: string, value: string): void {
+    this.values.set(key, value);
+  }
+
+  removeItem(key: string): void {
+    this.values.delete(key);
+  }
+}
+
 function testAudioController(settings: { autoplay?: boolean } = {}) {
   const audios: FakeAudio[] = [];
   const factory: AudioFactory = () => {
@@ -33,10 +52,19 @@ function testAudioController(settings: { autoplay?: boolean } = {}) {
   return { audios, controller: new AudioController(factory, settings) };
 }
 
-async function reachIdentitySetup(audioController?: AudioController) {
+async function reachIdentitySetup(
+  audioController?: AudioController,
+  sessionStore: SessionStore | null = null,
+) {
   const user = userEvent.setup();
   const controller = audioController ?? testAudioController({ autoplay: false }).controller;
-  render(<App audioController={controller} persistAudioSettings={false} />);
+  render(
+    <App
+      audioController={controller}
+      persistAudioSettings={false}
+      sessionStore={sessionStore}
+    />,
+  );
 
   await user.click(screen.getByRole("button", { name: "Open the collision atlas" }));
   await user.click(screen.getByRole("button", { name: /The Crowned March/ }));
@@ -45,8 +73,11 @@ async function reachIdentitySetup(audioController?: AudioController) {
   return user;
 }
 
-async function beginAsMarchWarden(audioController?: AudioController) {
-  const user = await reachIdentitySetup(audioController);
+async function beginAsMarchWarden(
+  audioController?: AudioController,
+  sessionStore: SessionStore | null = null,
+) {
+  const user = await reachIdentitySetup(audioController, sessionStore);
 
   await user.type(screen.getByLabelText("Anchor name"), "Aster Vale");
   await user.type(screen.getByLabelText("Pronouns"), "they / them");
@@ -64,6 +95,19 @@ async function revealChoices(user: ReturnType<typeof userEvent.setup>) {
   }
 }
 
+async function resolveEncounterIfPresent(user: ReturnType<typeof userEvent.setup>) {
+  const encounterScene = Boolean(
+    screen.queryByRole("heading", { name: "The Burning Furrow" }),
+  );
+  let strike = encounterScene
+    ? await screen.findByRole("button", { name: /Strike through the Guard/ })
+    : screen.queryByRole("button", { name: /Strike through the Guard/ });
+  while (strike) {
+    await user.click(strike);
+    strike = screen.queryByRole("button", { name: /Strike through the Guard/ });
+  }
+}
+
 describe("App", () => {
   it("derives the same initial engine state for the same origin and role", () => {
     const first = createAnchorState("march", "warden");
@@ -77,6 +121,25 @@ describe("App", () => {
       strain: 0,
       rollCount: 0,
     });
+
+    for (const origin of ORIGINS) {
+      for (const role of ROLES) {
+        const state = createAnchorState(origin.id, role.id);
+        const session = createSession({
+          profile: {
+            name: "Build Test",
+            pronouns: "they / them",
+            originId: origin.id,
+            roleId: role.id,
+          },
+          state,
+          screen: "story",
+          beatIndex: 0,
+          playtimeMs: 0,
+        });
+        expect(() => parseSessionJson(serializeSession(session))).not.toThrow();
+      }
+    }
   });
 
   it("opens the four-origin atlas from the title screen", async () => {
@@ -128,6 +191,110 @@ describe("App", () => {
     expect(voice?.src).toBe("");
   });
 
+  it("resolves the Burning Furrow through Guard or Resolve instead of a normal choice", async () => {
+    const { controller } = testAudioController({ autoplay: false });
+    const user = await beginAsMarchWarden(controller);
+    await revealChoices(user);
+    await user.click(screen.getAllByRole("button", { name: /Follow Caldrin/ })[0]!);
+    await revealChoices(user);
+
+    expect(await screen.findByRole("heading", { name: "The Wreck's Burning Name" })).toBeVisible();
+    expect(screen.getByText(/split flank drinks in the runes/)).toBeVisible();
+    expect(screen.getByLabelText("Guard 3 of 3")).toBeVisible();
+    expect(screen.getByLabelText("Resolve 3 of 3")).toBeVisible();
+    expect(screen.getByRole("button", { name: /Follow Caldrin's shield line/ })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: /Defend against the intent/ }));
+    expect(screen.getByRole("button", { name: /Defend against the intent/ })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: /close zone/ }));
+
+    await user.click(screen.getByRole("button", { name: /Name the breach a door/ }));
+    expect(screen.getByLabelText("Resolve 1 of 3")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /Reason through the contradiction/ }));
+
+    expect(screen.getByRole("heading", { name: "The Other Anchor" })).toBeVisible();
+  });
+
+  it("autosaves the complete session and continues from the title screen", async () => {
+    const storage = new MemoryStorage();
+    const store = new SessionStore(storage);
+    const { controller } = testAudioController({ autoplay: false });
+    await beginAsMarchWarden(controller, store);
+
+    expect(store.loadAutosave()).toMatchObject({
+      profile: { name: "Aster Vale", originId: "march", roleId: "warden" },
+      presentation: { screen: "story", beatIndex: 0 },
+      state: { currentSceneId: "prologue.falling-dragon" },
+    });
+
+    cleanup();
+    render(
+      <App audioController={controller} persistAudioSettings={false} sessionStore={store} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Continue Aster Vale/ }));
+
+    expect(screen.getByRole("heading", { name: "The Dragon That Fell" })).toBeVisible();
+    expect(screen.getByText("Aster Vale", { selector: ".player-name" })).toBeVisible();
+  });
+
+  it("saves and reloads a named manual slot", async () => {
+    const store = new SessionStore(new MemoryStorage());
+    const { controller } = testAudioController({ autoplay: false });
+    const user = await beginAsMarchWarden(controller, store);
+
+    await user.click(screen.getByRole("button", { name: "Open save manager" }));
+    await user.click(screen.getByRole("button", { name: "Save to slot 1" }));
+    expect(screen.getByText(/Slot 1.*Aster Vale/)).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Close save manager" }));
+    await user.click(screen.getByRole("button", { name: "Return to title" }));
+    await user.click(screen.getByRole("button", { name: "Manage saves" }));
+    await user.click(screen.getByRole("button", { name: "Load slot 1" }));
+
+    expect(screen.getByRole("heading", { name: "The Dragon That Fell" })).toBeVisible();
+  });
+
+  it("validates and confirms an imported complete session before replacing the game", async () => {
+    const store = new SessionStore(new MemoryStorage());
+    const { controller } = testAudioController({ autoplay: false });
+    render(
+      <App audioController={controller} persistAudioSettings={false} sessionStore={store} />,
+    );
+    const imported = createSession({
+      profile: {
+        name: "Imported Anchor",
+        pronouns: "she / her",
+        originId: "helix",
+        roleId: "witness",
+      },
+      state: createInitialState({
+        currentSceneId: "prologue.other-anchor",
+        seed: 99,
+        attributes: { force: 1, finesse: 1, insight: 4, spirit: 1 },
+        tags: ["tag.helix-trained", "tag.archive-reader"],
+      }),
+      screen: "story",
+      beatIndex: 2,
+      playtimeMs: 10_000,
+    });
+    const file = new File([serializeSession(imported)], "imported-shardbound.json", {
+      type: "application/json",
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Manage saves" }));
+    const oversized = new File(["x".repeat(100_001)], "oversized.json", {
+      type: "application/json",
+    });
+    await userEvent.upload(screen.getByLabelText("Import save file"), oversized);
+    expect(await screen.findByText("Save file exceeds the 100000 byte limit.")).toBeVisible();
+    await userEvent.upload(screen.getByLabelText("Import save file"), file);
+    expect(await screen.findByText(/Import Imported Anchor/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Confirm import" }));
+
+    expect(screen.getByRole("heading", { name: "The Other Anchor" })).toBeVisible();
+    expect(screen.getByText("Imported Anchor", { selector: ".player-name" })).toBeVisible();
+  });
+
   it("can follow the complete prologue record to the Stillpoint", async () => {
     const user = await beginAsMarchWarden();
 
@@ -135,6 +302,9 @@ describe("App", () => {
       if (screen.queryByRole("heading", { name: "The Stillpoint" })) break;
 
       await revealChoices(user);
+      await resolveEncounterIfPresent(user);
+      if (screen.queryByRole("heading", { name: "The Stillpoint" })) break;
+      if (screen.queryByRole("button", { name: "Continue dialogue" })) continue;
       const choices = screen.getByRole("group", { name: "Available choices" });
       const choiceButtons = within(choices).getAllByRole("button");
       const crossesFire = Boolean(screen.queryByRole("heading", { name: "The Burning Furrow" }));

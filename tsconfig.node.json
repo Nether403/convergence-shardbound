@@ -17,7 +17,8 @@
     "e2e",
     "src/audio/voice-cast.ts",
     "src/audio/voice-catalog.ts",
-    "src/content/**/*.ts"
+    "src/content/**/*.ts",
+    "src/engine/**/*.ts"
   ],
   "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
 }

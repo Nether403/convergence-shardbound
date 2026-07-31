@@ -27,11 +27,13 @@ export function validateContent(content: GameContent): ContentIssue[] {
   const worlds = new Set(content.worlds.map((world) => world.id));
   const characters = new Set(content.characters.map((character) => character.id));
   const scenes = new Map(content.scenes.map((scene) => [scene.id, scene]));
+  const encounters = new Map(content.encounters.map((encounter) => [encounter.id, encounter]));
 
   issues.push(
     ...duplicateIssues("worlds", content.worlds.map((world) => world.id)),
     ...duplicateIssues("characters", content.characters.map((character) => character.id)),
     ...duplicateIssues("scenes", content.scenes.map((scene) => scene.id)),
+    ...duplicateIssues("encounters", content.encounters.map((encounter) => encounter.id)),
     ...duplicateIssues("imageAssets", content.imageAssets),
     ...duplicateIssues("audioAssets", content.audioAssets),
   );
@@ -66,12 +68,40 @@ export function validateContent(content: GameContent): ContentIssue[] {
     if (scene.ending && scene.choices.length > 0) {
       issues.push({ code: "ending-has-choices", path: `scenes.${scene.id}.choices`, message: `Ending scene ${scene.id} must not lead to another scene.` });
     }
-    if (!scene.ending && scene.choices.length === 0) {
+    if (!scene.ending && !scene.encounterId && scene.choices.length === 0) {
       issues.push({ code: "dead-end", path: `scenes.${scene.id}.choices`, message: `Non-ending scene ${scene.id} has no choices.` });
+    }
+    if (scene.encounterId && !encounters.has(scene.encounterId)) {
+      issues.push({
+        code: "missing-encounter",
+        path: `scenes.${scene.id}.encounterId`,
+        message: `Scene ${scene.id} references missing encounter ${scene.encounterId}.`,
+      });
     }
     for (const choice of scene.choices) {
       if (!scenes.has(choice.to)) {
         issues.push({ code: "missing-destination", path: `scenes.${scene.id}.choices.${choice.id}.to`, message: `Choice ${choice.id} references missing scene ${choice.to}.` });
+      }
+    }
+  }
+
+  for (const encounter of content.encounters) {
+    for (const [outcomeId, outcome] of Object.entries(encounter.outcomes)) {
+      if (!scenes.has(outcome.to)) {
+        issues.push({
+          code: "missing-encounter-destination",
+          path: `encounters.${encounter.id}.outcomes.${outcomeId}.to`,
+          message: `Encounter ${encounter.id} outcome ${outcomeId} references missing scene ${outcome.to}.`,
+        });
+      }
+    }
+    for (const action of encounter.actions) {
+      if (action.characterId && !characters.has(action.characterId)) {
+        issues.push({
+          code: "missing-encounter-character",
+          path: `encounters.${encounter.id}.actions.${action.id}.characterId`,
+          message: `Encounter action ${action.id} references missing character ${action.characterId}.`,
+        });
       }
     }
   }
@@ -89,6 +119,14 @@ export function validateContent(content: GameContent): ContentIssue[] {
     const scene = scenes.get(sceneId);
     if (!scene) continue;
     for (const choice of scene.choices) pending.push(choice.to);
+    const encounter = scene.encounterId ? encounters.get(scene.encounterId) : undefined;
+    if (encounter) {
+      pending.push(
+        encounter.outcomes.guard.to,
+        encounter.outcomes.resolve.to,
+        encounter.outcomes.defeated.to,
+      );
+    }
   }
   for (const scene of content.scenes) {
     if (!reachable.has(scene.id)) {

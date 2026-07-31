@@ -38,6 +38,10 @@ body {
   background: var(--ink);
 }
 
+.app-content {
+  min-height: 100%;
+}
+
 button,
 input {
   font: inherit;
@@ -228,6 +232,31 @@ h1:focus {
 .title-lockup .primary-action {
   width: min(100%, 360px);
   margin-left: 0.85rem;
+}
+
+.title-session-actions {
+  width: min(100%, 360px);
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.7rem 0 0 0.85rem;
+}
+
+.title-session-actions button {
+  min-height: 44px;
+  padding: 0.65rem 0.8rem;
+  color: var(--paper-bright);
+  background: transparent;
+  border: 1px solid var(--line-light);
+  font: 700 0.58rem/1.25 var(--mono);
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.title-session-actions small {
+  display: block;
+  margin-top: 0.28rem;
+  color: #aaa394;
 }
 
 .title-atlas {
@@ -735,7 +764,7 @@ h1:focus {
 .story-header {
   height: 72px;
   display: grid;
-  grid-template-columns: 195px minmax(180px, 1fr) auto auto;
+  grid-template-columns: 195px minmax(180px, 1fr) auto auto auto;
   align-items: stretch;
   border-bottom: 1px solid var(--line-light);
 }
@@ -753,6 +782,18 @@ h1:focus {
 .player-docket span,
 .player-docket small {
   display: block;
+}
+
+.session-button {
+  min-width: 76px;
+  padding: 0.65rem;
+  color: #b8b0a0;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--line-light);
+  font: 700 0.48rem/1.25 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .story-brand span {
@@ -1341,6 +1382,161 @@ h1:focus {
   text-transform: uppercase;
 }
 
+.encounter-notice {
+  display: block;
+  margin: 0 3.5rem;
+  padding: 0.7rem 0.9rem;
+  color: var(--paper-bright);
+  background: var(--signal-dark);
+  font: 700 0.58rem/1.5 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.encounter-briefing,
+.encounter-panel {
+  padding: 0.2rem 0 1rem;
+}
+
+.encounter-briefing h2,
+.encounter-panel h2 {
+  margin: 0.45rem 0 0;
+  font: 400 clamp(2rem, 4vw, 3.3rem)/0.95 var(--display);
+}
+
+.encounter-briefing > p:last-of-type {
+  font: 400 1.05rem/1.5 var(--display);
+}
+
+.encounter-briefing > button {
+  min-height: 46px;
+  padding: 0.75rem 1rem;
+  color: var(--paper-bright);
+  background: var(--oxide-dark);
+  border: 1px solid var(--ink);
+  font: 700 0.58rem/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.encounter-panel > header {
+  display: grid;
+  grid-template-columns: 1fr minmax(210px, 0.75fr);
+  gap: 1rem;
+  align-items: end;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--line-dark);
+}
+
+.encounter-tracks {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.encounter-track {
+  display: grid;
+  grid-template-columns: 58px 1fr 24px;
+  gap: 0.6rem;
+  align-items: center;
+  font: 700 0.52rem/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.encounter-track > i {
+  height: 8px;
+  overflow: hidden;
+  background: rgb(23 23 19 / 14%);
+  border: 1px solid var(--ink);
+}
+
+.encounter-track > i > b {
+  height: 100%;
+  display: block;
+  background: var(--oxide);
+}
+
+.encounter-track--resolve > i > b {
+  background: var(--signal-dark);
+}
+
+.intent-card {
+  margin-top: 0.85rem;
+  padding: 0.9rem;
+  color: var(--paper-bright);
+  background: var(--ink-soft);
+  border-left: 4px solid var(--oxide);
+}
+
+.intent-card span,
+.intent-card small {
+  font: 700 0.5rem/1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.intent-card p {
+  margin: 0.55rem 0;
+  font: 400 1rem/1.45 var(--display);
+}
+
+.intent-card small {
+  color: #bbb3a3;
+}
+
+.zone-controls,
+.encounter-actions {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+}
+
+.zone-controls {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.zone-controls button,
+.encounter-actions button {
+  min-height: 42px;
+  padding: 0.65rem 0.75rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line-dark);
+  text-align: left;
+}
+
+.zone-controls button {
+  text-align: center;
+  font: 700 0.52rem/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.zone-controls button[aria-pressed="true"] {
+  color: var(--paper-bright);
+  background: var(--signal-dark);
+}
+
+.encounter-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.encounter-actions button strong,
+.encounter-actions button small {
+  display: block;
+}
+
+.encounter-actions button strong {
+  font: 700 0.62rem/1.3 var(--mono);
+  text-transform: uppercase;
+}
+
+.encounter-actions button small {
+  margin-top: 0.35rem;
+  color: #686359;
+  font: 400 0.75rem/1.35 var(--display);
+}
+
 .choice-section {
   margin-top: auto;
 }
@@ -1505,7 +1701,7 @@ h1:focus {
   }
 
   .story-header {
-    grid-template-columns: 170px minmax(140px, 1fr) auto auto;
+    grid-template-columns: 170px minmax(140px, 1fr) auto auto auto;
   }
 
   .resource-track {
@@ -1590,9 +1786,9 @@ h1:focus {
 
   .story-header {
     height: auto;
-    min-height: 170px;
+    min-height: 224px;
     grid-template-columns: 150px 1fr;
-    grid-template-rows: 62px 54px 54px;
+    grid-template-rows: 62px 54px 54px 54px;
   }
 
   .story-brand {
@@ -1607,12 +1803,19 @@ h1:focus {
 
   .story-resources {
     grid-column: 1 / -1;
-    grid-row: 3;
+    grid-row: 4;
     border-top: 1px solid var(--line-light);
     border-left: 0;
   }
 
   .audio-docket {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    border-top: 1px solid var(--line-light);
+    border-left: 0;
+  }
+
+  .session-button {
     grid-column: 1 / -1;
     grid-row: 2;
     border-top: 1px solid var(--line-light);
@@ -1651,6 +1854,135 @@ h1:focus {
 
   .dialogue-history {
     max-height: none;
+  }
+}
+
+/* Save archive */
+
+.save-overlay {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(7 7 6 / 82%);
+}
+
+.save-manager {
+  width: min(760px, 100%);
+  max-height: calc(100svh - 2rem);
+  overflow: auto;
+  padding: clamp(1.2rem, 4vw, 2.2rem);
+  color: var(--ink);
+  background: var(--paper-bright);
+  border: 1px solid var(--ink);
+  box-shadow: 12px 12px 0 rgb(0 0 0 / 38%);
+}
+
+.save-manager > header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--ink);
+}
+
+.save-manager h2 {
+  margin: 0.45rem 0 0;
+  font: 400 clamp(2.2rem, 6vw, 4rem)/0.9 var(--display);
+}
+
+.save-manager button,
+.save-transfer label {
+  min-height: 42px;
+  padding: 0.65rem 0.8rem;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--ink);
+  font: 700 0.56rem/1.25 var(--mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.save-manager button:disabled {
+  opacity: 0.38;
+}
+
+.save-slot-list {
+  margin-top: 1rem;
+  border-top: 1px solid var(--line-dark);
+}
+
+.save-slot-list article {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line-dark);
+}
+
+.save-slot-list p {
+  margin: 0 0 0.7rem;
+  font: 700 0.68rem/1.5 var(--mono);
+  text-transform: uppercase;
+}
+
+.save-slot-list article > div,
+.save-transfer,
+.import-confirmation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.save-transfer {
+  margin-top: 1rem;
+}
+
+.save-transfer label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.save-transfer input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.import-confirmation {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--paper-deep);
+}
+
+.import-confirmation p {
+  width: 100%;
+  margin: 0 0 0.5rem;
+  font: 400 1.05rem/1.4 var(--display);
+}
+
+.save-notice {
+  min-height: 1.2rem;
+  margin: 1rem 0 0;
+  color: var(--oxide-dark);
+  font: 700 0.6rem/1.5 var(--mono);
+}
+
+@media (max-width: 560px) {
+  .save-manager > header,
+  .save-slot-list article > div,
+  .save-transfer,
+  .import-confirmation {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .save-manager button,
+  .save-transfer label {
+    width: 100%;
   }
 }
 
@@ -1855,6 +2187,16 @@ h1:focus {
   .beat-actions {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .encounter-panel > header,
+  .encounter-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .encounter-notice {
+    margin-right: 1rem;
+    margin-left: 1rem;
   }
 
   .voice-actions button {

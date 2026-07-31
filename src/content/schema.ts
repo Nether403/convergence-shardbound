@@ -3,6 +3,7 @@ import * as z from "zod";
 const id = z.string().regex(/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/);
 
 export const EndingSchema = z.enum(["severance", "confluence", "crowned-engine", "silence", "living-weave"]);
+export const ZoneSchema = z.enum(["close", "near", "far"]);
 export const EffectSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("adjust-strain"), amount: z.number().int().min(-10).max(10) }),
   z.object({ type: z.literal("adjust-reputation"), factionId: id, amount: z.number().int().min(-5).max(5) }),
@@ -10,6 +11,7 @@ export const EffectSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("add-knowledge"), knowledgeId: id }),
   z.object({ type: z.literal("add-promise"), promiseId: id }),
   z.object({ type: z.literal("remove-promise"), promiseId: id }),
+  z.object({ type: z.literal("add-tag"), tagId: id }),
   z.object({ type: z.literal("set-flag"), flagId: id, value: z.boolean() }),
   z.object({ type: z.literal("damage"), amount: z.number().int().positive().max(4) }),
   z.object({ type: z.literal("heal"), amount: z.number().int().positive().max(4) }),
@@ -56,6 +58,46 @@ export const SceneSchema = z.object({
   encounterId: id.optional(),
   ending: EndingSchema.optional(),
 });
+export const ThreatIntentSchema = z.object({
+  id,
+  telegraph: z.string().min(1),
+  targetZones: z.array(ZoneSchema).min(1),
+  damage: z.number().int().min(0).max(4),
+  strain: z.number().int().min(0).max(3),
+});
+export const EncounterActionSchema = z.object({
+  id,
+  label: z.string().min(1),
+  description: z.string().min(1),
+  type: z.enum(["invoke-law", "assist"]),
+  track: z.enum(["guard", "resolve"]),
+  amount: z.number().int().min(1).max(4),
+  strain: z.number().int().min(0).max(3).default(0),
+  characterId: id.optional(),
+  minimumLoyalty: z.number().int().min(-10).max(10).default(-10),
+  once: z.boolean().default(true),
+});
+export const EncounterOutcomeSchema = z.object({
+  to: id,
+  summary: z.string().min(1),
+  effects: z.array(EffectSchema).default([]),
+});
+export const EncounterDefinitionSchema = z.object({
+  id,
+  name: z.string().min(1),
+  description: z.string().min(1),
+  startingZone: ZoneSchema,
+  guard: z.number().int().min(1).max(12),
+  resolve: z.number().int().min(1).max(12),
+  maximumRounds: z.number().int().min(2).max(20).default(12),
+  intents: z.array(ThreatIntentSchema).min(1),
+  actions: z.array(EncounterActionSchema).default([]),
+  outcomes: z.object({
+    guard: EncounterOutcomeSchema,
+    resolve: EncounterOutcomeSchema,
+    defeated: EncounterOutcomeSchema,
+  }),
+});
 export const WorldSchema = z.object({ id, name: z.string().min(1), genre: id, imageId: id, laws: z.array(z.string().min(1)).min(1) });
 export const CharacterSchema = z.object({
   id,
@@ -71,14 +113,21 @@ export const GameContentSchema = z.object({
   worlds: z.array(WorldSchema).min(1),
   characters: z.array(CharacterSchema),
   scenes: z.array(SceneSchema).min(1),
+  encounters: z.array(EncounterDefinitionSchema).default([]),
 });
 
 export type Effect = z.infer<typeof EffectSchema>;
+export type Ending = z.infer<typeof EndingSchema>;
 export type Condition = z.infer<typeof ConditionSchema>;
 export type Check = z.infer<typeof CheckSchema>;
 export type Choice = z.infer<typeof ChoiceSchema>;
 export type Beat = z.infer<typeof BeatSchema>;
 export type Scene = z.infer<typeof SceneSchema>;
+export type Zone = z.infer<typeof ZoneSchema>;
+export type ThreatIntent = z.infer<typeof ThreatIntentSchema>;
+export type EncounterActionDefinition = z.infer<typeof EncounterActionSchema>;
+export type EncounterOutcome = z.infer<typeof EncounterOutcomeSchema>;
+export type EncounterDefinition = z.infer<typeof EncounterDefinitionSchema>;
 export type World = z.infer<typeof WorldSchema>;
 export type Character = z.infer<typeof CharacterSchema>;
 export type GameContent = z.infer<typeof GameContentSchema>;

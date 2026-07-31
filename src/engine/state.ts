@@ -1,4 +1,5 @@
 import type { Effect } from "../content/schema";
+import type { EncounterOutcomeStatus, EncounterState } from "./encounter";
 
 export type Attribute = "force" | "finesse" | "insight" | "spirit";
 export type Attributes = Record<Attribute, number>;
@@ -18,6 +19,8 @@ export interface GameState {
   knowledge: string[];
   promises: string[];
   inventory: string[];
+  activeEncounter: EncounterState | null;
+  encounterOutcomes: Record<string, EncounterOutcomeStatus>;
 }
 
 export interface InitialStateOptions {
@@ -43,6 +46,8 @@ export function createInitialState(options: InitialStateOptions): GameState {
     knowledge: [],
     promises: [],
     inventory: [],
+    activeEncounter: null,
+    encounterOutcomes: {},
   };
 }
 
@@ -88,6 +93,8 @@ export function applyEffect(state: GameState, effect: Effect): GameState {
       return { ...state, promises: addUnique(state.promises, effect.promiseId) };
     case "remove-promise":
       return { ...state, promises: state.promises.filter((item) => item !== effect.promiseId) };
+    case "add-tag":
+      return { ...state, tags: addUnique(state.tags, effect.tagId) };
     case "set-flag":
       return { ...state, flags: { ...state.flags, [effect.flagId]: effect.value } };
     case "damage":

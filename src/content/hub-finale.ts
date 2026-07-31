@@ -211,7 +211,6 @@ const scenes: Scene[] = [
         to: "finale.severance",
         conditions: [
           { type: "promise", promiseId: "promise.preserve-separation" },
-          { type: "reputation-at-least", factionId: "faction.custodians", value: 2 },
         ],
         effects: [],
       },
@@ -221,7 +220,6 @@ const scenes: Scene[] = [
         to: "finale.confluence",
         conditions: [
           { type: "promise", promiseId: "promise.seek-confluence" },
-          { type: "reputation-at-least", factionId: "faction.concord", value: 2 },
         ],
         effects: [],
       },
@@ -231,7 +229,6 @@ const scenes: Scene[] = [
         to: "finale.crowned-engine",
         conditions: [
           { type: "promise", promiseId: "promise.break-divine-control" },
-          { type: "reputation-at-least", factionId: "faction.harvesters", value: 2 },
         ],
         effects: [],
       },
@@ -241,7 +238,6 @@ const scenes: Scene[] = [
         to: "finale.silence",
         conditions: [
           { type: "promise", promiseId: "promise.refuse-erasure" },
-          { type: "reputation-at-least", factionId: "faction.unmade", value: 2 },
         ],
         effects: [],
       },
@@ -365,6 +361,7 @@ const scenes: Scene[] = [
 ];
 
 export const hubFinaleFragment: ContentFragment = {
+  encounters: [],
   imageAssets: [
     ...characters.map((character) => character.portraitId),
     ...scenes.map((scene) => scene.imageId),

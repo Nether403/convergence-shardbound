@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import axe from "axe-core";
+import { readFile } from "node:fs/promises";
+
+import { createSession, parseSessionJson, serializeSession } from "../src/engine/save";
+import { createInitialState } from "../src/engine/state";
 
 const consoleIssues = new WeakMap<Page, string[]>();
 
@@ -35,6 +39,14 @@ async function beginRecord(page: Page) {
 async function revealChoices(page: Page) {
   const continueButton = page.getByRole("button", { name: "Continue dialogue" });
   while (await continueButton.count()) await continueButton.click();
+}
+
+async function resolveEncounterIfPresent(page: Page) {
+  let strike = page.getByRole("button", { name: /Strike through the Guard/ });
+  while (await strike.count()) {
+    await strike.click();
+    strike = page.getByRole("button", { name: /Strike through the Guard/ });
+  }
 }
 
 test("title opens the four-world origin atlas", async ({ page }) => {
@@ -96,6 +108,111 @@ test("voice playback and audio mix controls are available in the story", async (
   expect(accessibility.violations).toEqual([]);
 });
 
+test("autosave survives reload and Continue restores the story checkpoint", async ({ page }) => {
+  await page.goto("/");
+  await beginRecord(page);
+  await page.getByRole("button", { name: "Continue dialogue" }).click();
+  await page.reload();
+
+  await page.getByRole("button", { name: /Continue Aster Vale/ }).click();
+  await expect(page.getByRole("heading", { name: "The Dragon That Fell" })).toBeVisible();
+  await expect(page.getByText(/No blood. No breath/)).toBeVisible();
+});
+
+test("Burning Furrow exposes intent, zones, Guard, Resolve, and both victory approaches", async ({ page }) => {
+  await page.goto("/");
+  await beginRecord(page);
+  await revealChoices(page);
+  await page.getByRole("group", { name: "Available choices" }).getByRole("button").first().click();
+  await revealChoices(page);
+
+  await expect(page.getByRole("heading", { name: "The Wreck's Burning Name" })).toBeVisible();
+  await expect(page.getByLabel("Guard 3 of 3")).toBeVisible();
+  await expect(page.getByLabel("Resolve 3 of 3")).toBeVisible();
+  await expect(page.getByText(/split flank drinks in the runes/)).toBeVisible();
+  await page.addScriptTag({ content: axe.source });
+  const encounterAccessibility = await page.evaluate(async () => {
+    const runtime = (globalThis as typeof globalThis & {
+      axe: { run(): Promise<{ violations: unknown[] }> };
+    }).axe;
+    return runtime.run();
+  });
+  expect(encounterAccessibility.violations).toEqual([]);
+  await page.getByRole("button", { name: /Defend against the intent/ }).click();
+  await expect(page.getByRole("button", { name: /Defend against the intent/ })).toBeDisabled();
+  await page.getByRole("button", { name: /close zone/ }).click();
+  await page.getByRole("button", { name: /Name the breach a door/ }).click();
+  await expect(page.getByLabel("Resolve 1 of 3")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: /Continue Aster Vale/ }).click();
+  await expect(page.getByLabel("Resolve 1 of 3")).toBeVisible();
+  await page.getByRole("button", { name: /Reason through the contradiction/ }).click();
+  await expect(page.getByRole("heading", { name: "The Other Anchor" })).toBeVisible();
+});
+
+test("manual slots and validated file import restore complete sessions", async ({ page }) => {
+  await page.goto("/");
+  await beginRecord(page);
+  await page.getByRole("button", { name: "Open save manager" }).click();
+  await expect(page.getByRole("button", { name: "Close save manager" })).toBeFocused();
+  await page.addScriptTag({ content: axe.source });
+  const saveAccessibility = await page.evaluate(async () => {
+    const runtime = (globalThis as typeof globalThis & {
+      axe: { run(): Promise<{ violations: unknown[] }> };
+    }).axe;
+    return runtime.run();
+  });
+  expect(saveAccessibility.violations).toEqual([]);
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.locator("[role='dialog'] :focus")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Open save manager" })).toBeFocused();
+  await page.getByRole("button", { name: "Open save manager" }).click();
+  await page.getByRole("button", { name: "Save to slot 1" }).click();
+  await expect(page.getByText(/Slot 1 · Aster Vale/)).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export current save" }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  expect(downloadPath).not.toBeNull();
+  const exported = parseSessionJson(await readFile(downloadPath, "utf8"));
+  expect(exported.profile.name).toBe("Aster Vale");
+  await page.getByRole("button", { name: "Close save manager" }).click();
+  await page.getByRole("button", { name: "Return to title" }).click();
+  await page.getByRole("button", { name: "Manage saves" }).click();
+  await page.getByRole("button", { name: "Load slot 1" }).click();
+  await expect(page.getByRole("heading", { name: "The Dragon That Fell" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Return to title" }).click();
+  await page.getByRole("button", { name: "Manage saves" }).click();
+  const imported = createSession({
+    profile: {
+      name: "Imported Anchor",
+      pronouns: "she / her",
+      originId: "helix",
+      roleId: "witness",
+    },
+    state: createInitialState({
+      currentSceneId: "prologue.other-anchor",
+      seed: 99,
+      attributes: { force: 1, finesse: 1, insight: 4, spirit: 1 },
+      tags: ["tag.helix-trained", "tag.archive-reader"],
+    }),
+    screen: "story",
+    beatIndex: 2,
+    playtimeMs: 10_000,
+  });
+  await page.getByLabel("Import save file").setInputFiles({
+    name: "imported-shardbound.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(serializeSession(imported)),
+  });
+  await expect(page.getByText(/Import Imported Anchor/)).toBeVisible();
+  await page.getByRole("button", { name: "Confirm import" }).click();
+  await expect(page.getByRole("heading", { name: "The Other Anchor" })).toBeVisible();
+  await expect(page.getByText("Imported Anchor", { exact: true })).toBeVisible();
+});
+
 test("the full prologue reaches the Stillpoint", async ({ page }) => {
   await page.goto("/");
   await beginRecord(page);
@@ -104,6 +221,8 @@ test("the full prologue reaches the Stillpoint", async ({ page }) => {
     if (await page.getByRole("heading", { name: "The Stillpoint" }).count()) break;
 
     await revealChoices(page);
+    await resolveEncounterIfPresent(page);
+    if (await page.getByRole("button", { name: "Continue dialogue" }).count()) continue;
     const choices = page.getByRole("group", { name: "Available choices" }).getByRole("button");
     const crossesFire = await page.getByRole("heading", { name: "The Burning Furrow" }).count();
     await (crossesFire ? choices.last() : choices.first()).click();

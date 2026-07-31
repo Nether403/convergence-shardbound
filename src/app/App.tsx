@@ -4,6 +4,8 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
   type RefObject,
 } from "react";
 
@@ -15,6 +17,28 @@ import {
 import { fullContent } from "../content/full-content";
 import type { Choice } from "../content/schema";
 import type { CheckResult } from "../engine/checks";
+import {
+  availableSpecialActions,
+  currentIntent,
+  resolveEncounterCommand,
+  startEncounter,
+  type EncounterCommand,
+} from "../engine/encounter";
+import {
+  createSession,
+  MAX_SAVE_BYTES,
+  parseSessionJson,
+  serializeSession,
+  type GameSession,
+  type OriginId,
+  type PlayerProfile,
+  type RoleId,
+} from "../engine/save";
+import { createCampaignParseOptions } from "../engine/session-validation";
+import {
+  SessionStore,
+  type SlotSummary,
+} from "../engine/session-store";
 import { availableChoices, choose } from "../engine/story";
 import {
   createInitialState,
@@ -25,8 +49,7 @@ import {
 import "./app.css";
 
 type Screen = "title" | "origin" | "identity" | "story";
-export type OriginId = "march" | "helix" | "briar" | "nocturne";
-export type RoleId = "warden" | "wayfinder" | "witness" | "mediator";
+export type { OriginId, RoleId } from "../engine/save";
 
 interface OriginDefinition {
   id: OriginId;
@@ -47,21 +70,149 @@ interface RoleDefinition {
   tags: string[];
 }
 
-interface PlayerProfile {
-  name: string;
-  pronouns: string;
-  originId: OriginId;
-  roleId: RoleId;
-}
-
 interface CheckNotice {
   result: CheckResult;
   attribute: Attribute;
   difficulty: number;
 }
 
+function EncounterTrack({
+  label,
+  value,
+  maximum,
+}: {
+  label: string;
+  value: number;
+  maximum: number;
+}) {
+  return (
+    <div
+      className={`encounter-track encounter-track--${label.toLowerCase()}`}
+      role="meter"
+      aria-label={`${label} ${value} of ${maximum}`}
+      aria-valuemin={0}
+      aria-valuemax={maximum}
+      aria-valuenow={value}
+    >
+      <span>{label}</span>
+      <i><b style={{ width: `${(value / maximum) * 100}%` }} /></i>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+function EncounterPanel({
+  definition,
+  state,
+  onBegin,
+  onCommand,
+}: {
+  definition: (typeof fullContent.encounters)[number];
+  state: GameState;
+  onBegin: () => void;
+  onCommand: (command: EncounterCommand) => void;
+}) {
+  const encounter = state.activeEncounter;
+  if (!encounter) {
+    return (
+      <section className="encounter-briefing" aria-labelledby="encounter-title">
+        <p className="eyebrow">Confrontation</p>
+        <h2 id="encounter-title">{definition.name}</h2>
+        <p>{definition.description}</p>
+        <button type="button" onClick={onBegin}>Begin confrontation</button>
+      </section>
+    );
+  }
+  const intent = currentIntent(definition, encounter);
+  const specials = availableSpecialActions(definition, state);
+  return (
+    <section className="encounter-panel" aria-labelledby="encounter-title">
+      <header>
+        <div>
+          <p className="eyebrow">
+            Round {encounter.round} of {definition.maximumRounds} / {encounter.zone} zone
+          </p>
+          <h2 id="encounter-title">{definition.name}</h2>
+        </div>
+        <div className="encounter-tracks" aria-label="Threat condition">
+          <EncounterTrack label="Guard" value={encounter.guard} maximum={definition.guard} />
+          <EncounterTrack label="Resolve" value={encounter.resolve} maximum={definition.resolve} />
+        </div>
+      </header>
+      <div className="intent-card" role="status" aria-live="polite">
+        <span>Telegraphed intent</span>
+        <p>{intent.telegraph}</p>
+        <small>
+          Targets {intent.targetZones.join(" and ")} / {intent.damage} Vitality / {intent.strain} Strain
+        </small>
+      </div>
+      <div className="zone-controls" role="group" aria-label="Choose zone">
+        {(["close", "near", "far"] as const).map((zone) => (
+          <button
+            key={zone}
+            type="button"
+            aria-pressed={encounter.zone === zone}
+            disabled={encounter.zone === zone}
+            onClick={() => onCommand(`move-${zone}`)}
+          >
+            {zone} zone
+          </button>
+        ))}
+      </div>
+      <div className="encounter-actions" role="group" aria-label="Encounter actions">
+        <button type="button" onClick={() => onCommand("strike")}>
+          <strong>Strike through the Guard</strong>
+          <small>Force / lowers Guard</small>
+        </button>
+        <button type="button" onClick={() => onCommand("reason")}>
+          <strong>Reason through the contradiction</strong>
+          <small>Insight or Spirit / lowers Resolve</small>
+        </button>
+        <button
+          type="button"
+          disabled={encounter.lastCommand === "defend"}
+          onClick={() => onCommand("defend")}
+        >
+          <strong>Defend against the intent</strong>
+          <small>
+            {encounter.lastCommand === "defend"
+              ? "Cannot defend on consecutive rounds"
+              : "Prevents this round's harm"}
+          </small>
+        </button>
+        {specials.map((action) => (
+          <button key={action.id} type="button" onClick={() => onCommand(action.id)}>
+            <strong>{action.label}</strong>
+            <small>{action.description}</small>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 const INITIAL_RANDOM_SEED = 0x53484152;
 const AUDIO_SETTINGS_KEY = "shardbound.audio.v1";
+const SESSION_PARSE_OPTIONS = createCampaignParseOptions(fullContent);
+
+function createBrowserSessionStore(): SessionStore | null {
+  try {
+    return new SessionStore(window.localStorage, SESSION_PARSE_OPTIONS);
+  } catch {
+    return null;
+  }
+}
+
+function readFileText(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => resolve(
+      typeof reader.result === "string" ? reader.result : "",
+    ));
+    reader.addEventListener("error", () => reject(new Error("Save file could not be read.")));
+    reader.readAsText(file);
+  });
+}
 
 function clampVolume(value: number): number {
   return Math.min(1, Math.max(0, value));
@@ -315,7 +466,19 @@ function AudioSettingsPanel({
   );
 }
 
-function TitleScreen({ headingRef, onBegin }: { headingRef: RefObject<HTMLHeadingElement | null>; onBegin: () => void }) {
+function TitleScreen({
+  headingRef,
+  autosave,
+  onBegin,
+  onContinue,
+  onManageSaves,
+}: {
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  autosave: GameSession | null;
+  onBegin: () => void;
+  onContinue: () => void;
+  onManageSaves: () => void;
+}) {
   return (
     <main className="title-screen">
       <div className="paper-noise" aria-hidden="true" />
@@ -349,6 +512,15 @@ function TitleScreen({ headingRef, onBegin }: { headingRef: RefObject<HTMLHeadin
           <span>Open the collision atlas</span>
           <b aria-hidden="true">01</b>
         </button>
+        <div className="title-session-actions">
+          {autosave && (
+            <button type="button" onClick={onContinue}>
+              Continue {autosave.profile.name}
+              <small>{fullContent.scenes.find((scene) => scene.id === autosave.state.currentSceneId)?.title}</small>
+            </button>
+          )}
+          <button type="button" onClick={onManageSaves}>Manage saves</button>
+        </div>
       </section>
 
       <aside className="title-marginalia" aria-label="Archive premise">
@@ -546,10 +718,14 @@ function StoryScreen({
   state,
   beatIndex,
   checkNotice,
+  encounterNotice,
   audioSettings,
   onAudioSettingsChange,
   onReplayVoice,
   onPauseVoice,
+  onOpenSaveManager,
+  onBeginEncounter,
+  onEncounterCommand,
   onContinue,
   onChoose,
   onReturnToTitle,
@@ -559,10 +735,14 @@ function StoryScreen({
   state: GameState;
   beatIndex: number;
   checkNotice: CheckNotice | null;
+  encounterNotice: string;
   audioSettings: AudioSettings;
   onAudioSettingsChange: (settings: Partial<AudioSettings>) => void;
   onReplayVoice: () => void;
   onPauseVoice: () => void;
+  onOpenSaveManager: () => void;
+  onBeginEncounter: () => void;
+  onEncounterCommand: (command: EncounterCommand) => void;
   onContinue: () => void;
   onChoose: (choice: Choice) => void;
   onReturnToTitle: () => void;
@@ -587,6 +767,9 @@ function StoryScreen({
   const beat = scene.beats[beatIndex];
   const previousBeats = scene.beats.slice(0, beatIndex);
   const choices = availableChoices(scene, state);
+  const encounterDefinition = scene.encounterId
+    ? fullContent.encounters.find((encounter) => encounter.id === scene.encounterId)
+    : undefined;
   const sceneNumber = Math.max(1, fullContent.scenes.findIndex((item) => item.id === scene.id) + 1);
 
   return (
@@ -600,6 +783,9 @@ function StoryScreen({
           <span className="player-name">{profile.name}</span>
           <small>{profile.pronouns} / {worldById(origin.worldId)?.name} / {role.name}</small>
         </div>
+        <button className="session-button" type="button" onClick={onOpenSaveManager}>
+          Open save manager
+        </button>
         <AudioSettingsPanel settings={audioSettings} onChange={onAudioSettingsChange} />
         <div className="story-resources" role="group" aria-label="Anchor status">
           <ResourceTrack label="Vitality" value={state.vitality} maximum={4} tone="vitality" />
@@ -660,10 +846,13 @@ function StoryScreen({
               {checkNotice.result.twist && <small>{titleCase(checkNotice.result.twist)} entered the record.</small>}
             </output>
           )}
+          {encounterNotice && (
+            <output className="encounter-notice" aria-live="polite">{encounterNotice}</output>
+          )}
 
           <section className="dialogue-ledger" aria-label="Scene dialogue" aria-live="polite">
             {previousBeats.length > 0 && (
-              <ol className="dialogue-history" aria-label="Previous dialogue">
+              <ol className="dialogue-history" aria-label="Previous dialogue" tabIndex={0}>
                 {previousBeats.map((previousBeat) => (
                   <li key={previousBeat.id}>
                     <span>{displaySpeaker(previousBeat.speakerId, profile)}</span>
@@ -690,6 +879,13 @@ function StoryScreen({
                   </button>
                 </div>
               </div>
+            ) : encounterDefinition ? (
+              <EncounterPanel
+                definition={encounterDefinition}
+                state={state}
+                onBegin={onBeginEncounter}
+                onCommand={onEncounterCommand}
+              />
             ) : scene.ending ? (
               <div className="ending-record" role="status">
                 <span>FINAL RECORD</span>
@@ -725,7 +921,7 @@ function StoryScreen({
             {scene.beats.map((item, index) => (
               <span key={item.id} className={index <= beatIndex ? "is-read" : ""} aria-hidden="true" />
             ))}
-            <small>{beat ? "READING" : "DECISION"}</small>
+            <small>{beat ? "READING" : encounterDefinition ? "ENCOUNTER" : "DECISION"}</small>
           </footer>
         </article>
       </section>
@@ -733,13 +929,178 @@ function StoryScreen({
   );
 }
 
+function formatPlaytime(milliseconds: number): string {
+  const minutes = Math.floor(milliseconds / 60_000);
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+}
+
+function SaveManager({
+  slots,
+  currentSession,
+  pendingImport,
+  notice,
+  returnFocusTo,
+  onClose,
+  onSaveSlot,
+  onLoadSlot,
+  onDeleteSlot,
+  onExport,
+  onImportFile,
+  onConfirmImport,
+  onCancelImport,
+}: {
+  slots: readonly SlotSummary[];
+  currentSession: GameSession | null;
+  pendingImport: GameSession | null;
+  notice: string;
+  returnFocusTo: HTMLElement | null;
+  onClose: () => void;
+  onSaveSlot: (slot: 1 | 2 | 3) => void;
+  onLoadSlot: (slot: 1 | 2 | 3) => void;
+  onDeleteSlot: (slot: 1 | 2 | 3) => void;
+  onExport: () => void;
+  onImportFile: (file: File) => void;
+  onConfirmImport: () => void;
+  onCancelImport: () => void;
+}) {
+  const dialogRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    dialogRef.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+    return () => returnFocusTo?.focus();
+  }, [returnFocusTo]);
+
+  function handleDialogKeyDown(event: ReactKeyboardEvent<HTMLElement>): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onClose();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusable = [...(dialogRef.current?.querySelectorAll<HTMLElement>(
+      "button:not(:disabled), input:not(:disabled), [href], [tabindex]:not([tabindex='-1'])",
+    ) ?? [])];
+    if (focusable.length === 0) return;
+    const first = focusable[0]!;
+    const last = focusable.at(-1)!;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  return (
+    <div className="save-overlay">
+      <section
+        className="save-manager"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="save-title"
+        onKeyDown={handleDialogKeyDown}
+      >
+        <header>
+          <div>
+            <p className="eyebrow">Local archive</p>
+            <h2 id="save-title">Save records</h2>
+          </div>
+          <button type="button" autoFocus onClick={onClose}>Close save manager</button>
+        </header>
+
+        <div className="save-slot-list">
+          {slots.map((summary) => {
+            const slot = summary.slot;
+            const sceneTitle = summary.session
+              ? fullContent.scenes.find((scene) => scene.id === summary.sceneId)?.title
+              : undefined;
+            return (
+              <article key={slot}>
+                <p>
+                  Slot {slot}
+                  {summary.session
+                    ? ` · ${summary.playerName} · ${sceneTitle ?? summary.sceneId} · ${formatPlaytime(summary.playtimeMs)}`
+                    : " · Empty"}
+                </p>
+                <div>
+                  <button
+                    type="button"
+                    disabled={!currentSession}
+                    onClick={() => onSaveSlot(slot)}
+                  >
+                    Save to slot {slot}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!summary.session}
+                    onClick={() => onLoadSlot(slot)}
+                  >
+                    Load slot {slot}
+                  </button>
+                  {summary.session && (
+                    <button type="button" onClick={() => onDeleteSlot(slot)}>
+                      Delete slot {slot}
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <div className="save-transfer">
+          <button type="button" disabled={!currentSession} onClick={onExport}>
+            Export current save
+          </button>
+          <label>
+            <span>Import save file</span>
+            <input
+              type="file"
+              accept="application/json,.json"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) onImportFile(file);
+                event.target.value = "";
+              }}
+            />
+          </label>
+        </div>
+
+        {pendingImport && (
+          <div className="import-confirmation" role="alert">
+            <p>
+              Import {pendingImport.profile.name} at {fullContent.scenes.find(
+                (scene) => scene.id === pendingImport.state.currentSceneId,
+              )?.title ?? pendingImport.state.currentSceneId}?
+            </p>
+            <button type="button" onClick={onConfirmImport}>Confirm import</button>
+            <button type="button" onClick={onCancelImport}>Cancel import</button>
+          </div>
+        )}
+        <p className="save-notice" role="status" aria-live="polite">{notice}</p>
+      </section>
+    </div>
+  );
+}
+
 interface AppProps {
   audioController?: AudioController;
   persistAudioSettings?: boolean;
+  sessionStore?: SessionStore | null;
 }
 
-export function App({ audioController, persistAudioSettings = true }: AppProps = {}) {
+export function App({
+  audioController,
+  persistAudioSettings = true,
+  sessionStore,
+}: AppProps = {}) {
   const [audio] = useState(() => audioController ?? new AudioController());
+  const [store] = useState<SessionStore | null>(() =>
+    sessionStore === undefined ? createBrowserSessionStore() : sessionStore,
+  );
   const [audioSettings, setAudioSettings] = useState<AudioSettings>(() =>
     audioController
       ? audioController.settings
@@ -756,12 +1117,82 @@ export function App({ audioController, persistAudioSettings = true }: AppProps =
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [beatIndex, setBeatIndex] = useState(0);
   const [checkNotice, setCheckNotice] = useState<CheckNotice | null>(null);
+  const [encounterNotice, setEncounterNotice] = useState("");
+  const [autosave, setAutosave] = useState<GameSession | null>(() => {
+    try {
+      return store?.loadAutosave() ?? null;
+    } catch {
+      return null;
+    }
+  });
+  const [slots, setSlots] = useState<SlotSummary[]>(() => {
+    try {
+      return store?.listSlots() ?? [
+        { slot: 1, session: null },
+        { slot: 2, session: null },
+        { slot: 3, session: null },
+      ];
+    } catch {
+      return [
+        { slot: 1, session: null },
+        { slot: 2, session: null },
+        { slot: 3, session: null },
+      ];
+    }
+  });
+  const [saveManagerOpen, setSaveManagerOpen] = useState(false);
+  const [saveManagerSession, setSaveManagerSession] = useState<GameSession | null>(null);
+  const [saveOpener, setSaveOpener] = useState<HTMLElement | null>(null);
+  const [pendingImport, setPendingImport] = useState<GameSession | null>(null);
+  const [saveNotice, setSaveNotice] = useState("");
+  const [playtimeMs, setPlaytimeMs] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const currentScene = gameState
     ? fullContent.scenes.find((scene) => scene.id === gameState.currentSceneId)
     : undefined;
   const currentBeat = currentScene?.beats[beatIndex];
+  const currentEncounterDefinition = currentScene?.encounterId
+    ? fullContent.encounters.find((encounter) => encounter.id === currentScene.encounterId)
+    : undefined;
+
+  function checkpoint(): GameSession | null {
+    if (screen !== "story" || !profile || !gameState) return null;
+    return createSession({
+      profile,
+      state: gameState,
+      screen: "story",
+      beatIndex,
+      playtimeMs,
+    });
+  }
+
+  function refreshSlots(): void {
+    if (!store) return;
+    try {
+      setSlots(store.listSlots());
+    } catch (error) {
+      setSaveNotice(error instanceof Error ? error.message : "Save slots could not be read.");
+    }
+  }
+
+  function restoreSession(session: GameSession): void {
+    setProfile(session.profile);
+    setSelectedOrigin(session.profile.originId);
+    setSelectedRole(session.profile.roleId);
+    setName(session.profile.name);
+    setPronouns(session.profile.pronouns);
+    setGameState(session.state);
+    setBeatIndex(session.presentation.beatIndex);
+    setCheckNotice(null);
+    setEncounterNotice("");
+    setPlaytimeMs(session.playtimeMs);
+    setScreen("story");
+    setSaveManagerOpen(false);
+    setSaveManagerSession(null);
+    setPendingImport(null);
+    setSaveNotice("");
+  }
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -776,6 +1207,29 @@ export function App({ audioController, persistAudioSettings = true }: AppProps =
       // Playback settings remain session-local when storage is unavailable.
     }
   }, [audio, audioSettings, persistAudioSettings]);
+
+  useEffect(() => {
+    if (screen !== "story") return;
+    const timer = window.setInterval(() => setPlaytimeMs((current) => current + 30_000), 30_000);
+    return () => window.clearInterval(timer);
+  }, [screen]);
+
+  useEffect(() => {
+    if (!store || screen !== "story" || !profile || !gameState) return;
+    const session = createSession({
+      profile,
+      state: gameState,
+      screen: "story",
+      beatIndex,
+      playtimeMs,
+    });
+    try {
+      store.saveAutosave(session);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Autosave failed.";
+      queueMicrotask(() => setSaveNotice(message));
+    }
+  }, [beatIndex, gameState, playtimeMs, profile, screen, store]);
 
   useEffect(() => {
     if (screen === "story" && currentBeat?.audioId) {
@@ -839,6 +1293,8 @@ export function App({ audioController, persistAudioSettings = true }: AppProps =
     setGameState(createAnchorState(selectedOrigin, selectedRole));
     setBeatIndex(0);
     setCheckNotice(null);
+    setEncounterNotice("");
+    setPlaytimeMs(0);
     setScreen("story");
     void audio.playSfx("ui-confirm");
   }
@@ -868,7 +1324,102 @@ export function App({ audioController, persistAudioSettings = true }: AppProps =
       setGameState(result.state);
       setBeatIndex(0);
       setCheckNotice(notice);
+      setEncounterNotice("");
     });
+  }
+
+  function beginEncounter(): void {
+    if (!gameState || !currentEncounterDefinition) return;
+    setGameState(startEncounter(gameState, currentEncounterDefinition));
+    setEncounterNotice(`Round one begins. ${currentEncounterDefinition.description}`);
+    void audio.playSfx("roll");
+  }
+
+  function runEncounterCommand(command: EncounterCommand): void {
+    if (!gameState || !currentEncounterDefinition) return;
+    const previousVitality = gameState.vitality;
+    const result = resolveEncounterCommand(gameState, currentEncounterDefinition, command);
+    if (result.outcome === "victory-guard") void audio.playSfx("guard-break");
+    else if (result.outcome === "victory-resolve") void audio.playSfx("resolve-break");
+    else if (result.outcome === "defeated") void audio.playSfx("failure");
+    else if (result.game.vitality < previousVitality) void audio.playSfx("impact");
+    else void audio.playSfx("roll");
+    startTransition(() => {
+      setGameState(result.game);
+      setEncounterNotice(result.summary ?? result.intent.telegraph);
+      if (result.outcome) setBeatIndex(0);
+    });
+  }
+
+  function openSaveManager(): void {
+    setSaveOpener(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    refreshSlots();
+    setSaveManagerSession(checkpoint() ?? autosave);
+    setPendingImport(null);
+    setSaveNotice(store ? "" : "Browser storage is unavailable; import and export still work.");
+    setSaveManagerOpen(true);
+  }
+
+  function saveToSlot(slot: 1 | 2 | 3): void {
+    const session = checkpoint();
+    if (!store || !session) {
+      setSaveNotice("There is no active journey to save.");
+      return;
+    }
+    try {
+      store.saveSlot(slot, session);
+      setSaveNotice(`Saved ${session.profile.name} to slot ${slot}.`);
+      refreshSlots();
+    } catch (error) {
+      setSaveNotice(error instanceof Error ? error.message : "The slot could not be saved.");
+    }
+  }
+
+  function loadSlot(slot: 1 | 2 | 3): void {
+    if (!store) return;
+    try {
+      const session = store.loadSlot(slot);
+      if (session) restoreSession(session);
+    } catch (error) {
+      setSaveNotice(error instanceof Error ? error.message : "The slot could not be loaded.");
+    }
+  }
+
+  function deleteSlot(slot: 1 | 2 | 3): void {
+    if (!store) return;
+    store.deleteSlot(slot);
+    setSaveNotice(`Deleted slot ${slot}.`);
+    refreshSlots();
+  }
+
+  function exportCurrentSession(): void {
+    const session = checkpoint() ?? autosave;
+    if (!session) {
+      setSaveNotice("There is no journey to export.");
+      return;
+    }
+    const blob = new Blob([serializeSession(session)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `shardbound-${session.profile.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setSaveNotice("Exported the current journey.");
+  }
+
+  async function prepareImport(file: File): Promise<void> {
+    try {
+      if (file.size > MAX_SAVE_BYTES) {
+        throw new Error(`Save file exceeds the ${MAX_SAVE_BYTES} byte limit.`);
+      }
+      const session = parseSessionJson(await readFileText(file), SESSION_PARSE_OPTIONS);
+      setPendingImport(session);
+      setSaveNotice("Review the imported journey before replacing the current one.");
+    } catch (error) {
+      setPendingImport(null);
+      setSaveNotice(error instanceof Error ? error.message : "The save file could not be imported.");
+    }
   }
 
   function returnToTitle() {
@@ -883,23 +1434,67 @@ export function App({ audioController, persistAudioSettings = true }: AppProps =
     setGameState(null);
     setBeatIndex(0);
     setCheckNotice(null);
+    setEncounterNotice("");
+    setPlaytimeMs(0);
+    try {
+      setAutosave(store?.loadAutosave() ?? null);
+    } catch {
+      setAutosave(null);
+    }
+  }
+
+  function withSaveManager(content: ReactNode): ReactNode {
+    return (
+      <>
+        <div
+          className="app-content"
+          inert={saveManagerOpen || undefined}
+          aria-hidden={saveManagerOpen || undefined}
+        >
+          {content}
+        </div>
+        {saveManagerOpen && (
+          <SaveManager
+            slots={slots}
+            currentSession={saveManagerSession}
+            pendingImport={pendingImport}
+            notice={saveNotice}
+            returnFocusTo={saveOpener}
+            onClose={() => {
+              setSaveManagerOpen(false);
+              setSaveManagerSession(null);
+            }}
+            onSaveSlot={saveToSlot}
+            onLoadSlot={loadSlot}
+            onDeleteSlot={deleteSlot}
+            onExport={exportCurrentSession}
+            onImportFile={(file) => { void prepareImport(file); }}
+            onConfirmImport={() => { if (pendingImport) restoreSession(pendingImport); }}
+            onCancelImport={() => setPendingImport(null)}
+          />
+        )}
+      </>
+    );
   }
 
   if (screen === "title") {
-    return (
+    return withSaveManager(
       <TitleScreen
         headingRef={headingRef}
+        autosave={autosave}
         onBegin={() => {
           if (audioSettings.sfxEnabled) void audio.playAmbience("title-drone");
           void audio.playSfx("ui-confirm");
           setScreen("origin");
         }}
+        onContinue={() => { if (autosave) restoreSession(autosave); }}
+        onManageSaves={openSaveManager}
       />
     );
   }
 
   if (screen === "origin") {
-    return (
+    return withSaveManager(
       <OriginScreen
         headingRef={headingRef}
         selectedOrigin={selectedOrigin}
@@ -919,7 +1514,7 @@ export function App({ audioController, persistAudioSettings = true }: AppProps =
   }
 
   if (screen === "identity" && selectedOrigin) {
-    return (
+    return withSaveManager(
       <IdentityScreen
         headingRef={headingRef}
         selectedOrigin={selectedOrigin}
@@ -939,13 +1534,14 @@ export function App({ audioController, persistAudioSettings = true }: AppProps =
   }
 
   if (screen === "story" && profile && gameState) {
-    return (
+    return withSaveManager(
       <StoryScreen
         headingRef={headingRef}
         profile={profile}
         state={gameState}
         beatIndex={beatIndex}
         checkNotice={checkNotice}
+        encounterNotice={encounterNotice}
         audioSettings={audioSettings}
         onAudioSettingsChange={(settings) => {
           setAudioSettings((current) => ({ ...current, ...settings }));
@@ -956,9 +1552,19 @@ export function App({ audioController, persistAudioSettings = true }: AppProps =
         }}
         onReplayVoice={() => { void audio.replay(); }}
         onPauseVoice={() => audio.pause()}
+        onOpenSaveManager={openSaveManager}
+        onBeginEncounter={beginEncounter}
+        onEncounterCommand={runEncounterCommand}
         onContinue={() => {
           void audio.playSfx("ui-focus");
-          if (currentScene) setBeatIndex((current) => Math.min(current + 1, currentScene.beats.length));
+          if (!currentScene) return;
+          const nextBeat = Math.min(beatIndex + 1, currentScene.beats.length);
+          setBeatIndex(nextBeat);
+          if (nextBeat === currentScene.beats.length && currentEncounterDefinition && gameState) {
+            setGameState(startEncounter(gameState, currentEncounterDefinition));
+            setEncounterNotice(`Round one begins. ${currentEncounterDefinition.description}`);
+            void audio.playSfx("roll");
+          }
         }}
         onChoose={makeChoice}
         onReturnToTitle={returnToTitle}
@@ -966,7 +1572,7 @@ export function App({ audioController, persistAudioSettings = true }: AppProps =
     );
   }
 
-  return (
+  return withSaveManager(
     <main className="record-error">
       <h1 ref={headingRef} tabIndex={-1}>Incomplete intake record</h1>
       <button onClick={returnToTitle}>Return to title</button>

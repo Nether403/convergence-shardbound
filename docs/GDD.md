@@ -24,6 +24,14 @@ The player names an Anchor, selects one of four Origins and four Roles, recruits
 - Strain runs from 0-10: Stable, Flicker, Fracture, and Convergence.
 - Encounters use Close, Near, and Far zones. Threats have Guard and Resolve.
 - The party has four shared Vitality. Defeat branches to a cost rather than a game-over screen.
+- Six authored set pieces cover physical Guard victories, nonviolent Resolve victories, telegraphed zone movement, law invocation, and companion assists.
+- Every sworn faction path retains its corresponding finale choice even if later reputation falls; The Living Weave remains an earned synthesis ending.
+
+## Persistence
+
+- The complete session includes player identity, Origin, Role, deterministic state, dialogue position, playtime, and content version.
+- The game maintains an autosave and three manual local slots.
+- Players can export and import validated JSON saves without a server or account.
 
 ## Scope
 
@@ -31,6 +39,7 @@ The player names an Anchor, selects one of four Origins and four Roles, recruits
 - Five endings: Severance, Confluence, The Crowned Engine, Silence, The Living Weave.
 - 22 character identities, 42 scenes, five world plates.
 - Every scene and named character receives static art. Every narrator and NPC line receives voice audio.
+- Set-piece encounters: Burning Furrow, Mirror Feast, Glass Huntsman, Witness Vault, Oath Lines, and Self-Fulfilling Siege.
 
 ## Accessibility
 

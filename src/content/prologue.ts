@@ -2,6 +2,7 @@ import type { GameContent } from "./schema";
 
 export const prologueContent: GameContent = {
   startSceneId: "prologue.falling-dragon",
+  encounters: [],
   imageAssets: [
     "image.world.crowned-march",
     "image.world.helix-reach",
@@ -358,6 +359,7 @@ export const prologueContent: GameContent = {
           conditions: [],
           effects: [
             { type: "set-flag", flagId: "flag.player-is-shardbound", value: true },
+            { type: "add-tag", tagId: "tag.shardbound" },
             { type: "add-promise", promiseId: "promise.answer-dead-anchor" },
             { type: "adjust-strain", amount: 1 },
           ],

@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  workers: 2,
+  timeout: 90_000,
   forbidOnly: true,
   retries: 0,
   reporter: "list",

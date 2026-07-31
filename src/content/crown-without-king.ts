@@ -28,6 +28,7 @@ const audioAssets = beatCounts.flatMap((count, sceneIndex) =>
 );
 
 export const crownWithoutKingFragment: ContentFragment = {
+  encounters: [],
   imageAssets,
   audioAssets,
   worlds: [],

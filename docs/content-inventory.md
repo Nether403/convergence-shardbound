@@ -29,3 +29,4 @@ Stable IDs are assigned before final art or audio generation. Adding an ID makes
 - A narrator or NPC beat is not complete without a stable line ID.
 - Every non-terminal choice declares a destination and state effects.
 - Every terminal scene declares one of the five endings.
+- Every encounter scene references a validated definition with Guard, Resolve, intents, actions, and three advancing outcomes.

@@ -10,6 +10,9 @@ An illustrated, fully authored text adventure about realities whose narrative la
 - 70 generated still images
 - 260 voiced narrator/NPC lines across 19 speaking roles
 - 18 sound effects and six looping ambience beds
+- autosave, Continue, three manual slots, and validated JSON import/export
+- state-aware campaign simulation proving all five endings and no canonical dead ends
+- six Guard/Resolve set-piece encounters with zones, telegraphed intents, law actions, companion assists, and defeat-with-cost routes
 
 ## Run
 
@@ -29,7 +32,26 @@ npm run assets:images -- --check
 npm run assets:audio:audit
 ```
 
-`npm run check` performs strict type checking, linting, 79 unit/content tests, and the production build. Playwright covers desktop and mobile journeys, the complete prologue, real Ogg delivery, controls, console cleanliness, and accessibility.
+`npm run check` performs strict type checking, linting, 111 unit/content tests, and the production build. Playwright covers 14 desktop/mobile journeys, the complete prologue, encounter play/reload, autosave reload, manual slots, JSON import/export, real Ogg delivery, controls, console cleanliness, and accessibility.
+
+## Encounters
+
+Six major scenes become zone-based encounters after their narrated setup. Every round shows the next intent and its target zones. Players can:
+
+- Strike through Guard using Force.
+- Reason through Resolve using the stronger of Insight or Spirit.
+- Move between Close, Near, and Far zones.
+- Defend against the current intent.
+- Invoke a colliding world law at the cost of Strain.
+- Use a loyalty-gated companion assist once per encounter.
+
+Guard victory, Resolve victory, and defeat each apply distinct story consequences before advancing. Defeat restores one Vitality and records its authored cost rather than forcing a reload. Active encounter rounds and used assists are included in autosaves and exported sessions.
+
+## Saves
+
+The game stores one autosave and three manual slots locally in the browser. The title screen exposes **Continue** and **Manage saves**. The story header opens the same save manager.
+
+Exports are versioned JSON files containing the complete player profile, deterministic game state, current dialogue checkpoint, content version, and playtime. Imports are capped at 100 KB and rejected when their schema, content version, scene, or dialogue checkpoint is invalid. Importing never replaces the current journey until the player confirms it.
 
 ## Audio Pipeline
 

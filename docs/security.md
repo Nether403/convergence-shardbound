@@ -11,6 +11,7 @@
 
 - React renders player text through escaped text nodes; no raw HTML or `eval`.
 - Save imports use a size cap and schema validation before state replacement.
+- Save imports also require the current content version, a known scene, a valid dialogue checkpoint, and explicit player confirmation.
 - Asset scripts accept allowlisted provider/model values and repository-owned output roots.
 - Provider keys come from environment variables, system keyrings, or ignored credential paths.
 - The production bundle receives a secret scan and contains no provider SDK or network endpoint.

@@ -1,5 +1,6 @@
 import { crownWithoutKingFragment } from "./crown-without-king";
 import { drownedArrayFragment } from "./drowned-array";
+import { attachEncounters } from "./encounters";
 import { mergeContent } from "./fragments";
 import { glassOrchardFragment } from "./glass-orchard";
 import { hubFinaleFragment } from "./hub-finale";
@@ -23,4 +24,12 @@ const campaignBase: GameContent = {
   scenes: prologueContent.scenes.map((scene) => scene.id === "hub.stillpoint" ? { ...scene, choices: hubChoices } : scene),
 };
 
-export const fullContent = mergeContent(campaignBase, glassOrchardFragment, drownedArrayFragment, crownWithoutKingFragment, hubFinaleFragment);
+export const campaignWithoutEncounters = mergeContent(
+  campaignBase,
+  glassOrchardFragment,
+  drownedArrayFragment,
+  crownWithoutKingFragment,
+  hubFinaleFragment,
+);
+
+export const fullContent = attachEncounters(campaignWithoutEncounters);

@@ -29,6 +29,7 @@ const audioAssets = [
 ];
 
 export const glassOrchardFragment: ContentFragment = {
+  encounters: [],
   imageAssets: [...sceneImageIds, ...portraitIds],
   audioAssets,
   worlds: [],

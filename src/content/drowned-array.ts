@@ -383,6 +383,7 @@ const drownedArrayScenes: Scene[] = [
 ];
 
 export const drownedArrayFragment: ContentFragment = {
+  encounters: [],
   imageAssets: [
     "image.portrait.mara-venn",
     "image.portrait.nerion-tidebound",
