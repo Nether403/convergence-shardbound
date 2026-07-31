@@ -7,6 +7,11 @@ import {
   type RefObject,
 } from "react";
 
+import {
+  AudioController,
+  DEFAULT_AUDIO_SETTINGS,
+  type AudioSettings,
+} from "../audio/audio-controller";
 import { fullContent } from "../content/full-content";
 import type { Choice } from "../content/schema";
 import type { CheckResult } from "../engine/checks";
@@ -56,6 +61,40 @@ interface CheckNotice {
 }
 
 const INITIAL_RANDOM_SEED = 0x53484152;
+const AUDIO_SETTINGS_KEY = "shardbound.audio.v1";
+
+function clampVolume(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+function loadAudioSettings(): AudioSettings {
+  if (typeof window === "undefined") return { ...DEFAULT_AUDIO_SETTINGS };
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(AUDIO_SETTINGS_KEY) ?? "null") as unknown;
+    if (!stored || typeof stored !== "object") return { ...DEFAULT_AUDIO_SETTINGS };
+    const value = stored as Record<string, unknown>;
+    return {
+      voiceEnabled: typeof value.voiceEnabled === "boolean" ? value.voiceEnabled : true,
+      autoplay: typeof value.autoplay === "boolean" ? value.autoplay : true,
+      sfxEnabled: typeof value.sfxEnabled === "boolean" ? value.sfxEnabled : true,
+      voiceVolume: clampVolume(typeof value.voiceVolume === "number" ? value.voiceVolume : 0.85),
+      sfxVolume: clampVolume(typeof value.sfxVolume === "number" ? value.sfxVolume : 0.65),
+      ambienceVolume: clampVolume(
+        typeof value.ambienceVolume === "number" ? value.ambienceVolume : 0.35,
+      ),
+    };
+  } catch {
+    return { ...DEFAULT_AUDIO_SETTINGS };
+  }
+}
+
+function ambienceForWorlds(worldIds: string[]): string {
+  if (worldIds.includes("world.nexus")) return "ambience-nexus";
+  if (worldIds.includes("world.briarwild")) return "ambience-briar";
+  if (worldIds.includes("world.hollow-nocturne")) return "ambience-nocturne";
+  if (worldIds.includes("world.helix-reach")) return "ambience-helix";
+  return "ambience-march";
+}
 
 export const ORIGINS: readonly OriginDefinition[] = [
   {
@@ -199,6 +238,79 @@ function ResourceTrack({
         ))}
       </span>
       <strong>{String(value).padStart(2, "0")}</strong>
+    </div>
+  );
+}
+
+function AudioSettingsPanel({
+  settings,
+  onChange,
+}: {
+  settings: AudioSettings;
+  onChange: (settings: Partial<AudioSettings>) => void;
+}) {
+  return (
+    <div className="audio-docket" aria-label="Audio controls">
+      <button
+        type="button"
+        aria-pressed={!settings.voiceEnabled}
+        onClick={() => onChange({ voiceEnabled: !settings.voiceEnabled })}
+      >
+        {settings.voiceEnabled ? "Mute voices" : "Enable voices"}
+      </button>
+      <button
+        type="button"
+        aria-pressed={!settings.sfxEnabled}
+        onClick={() => onChange({ sfxEnabled: !settings.sfxEnabled })}
+      >
+        {settings.sfxEnabled ? "Mute effects" : "Enable effects"}
+      </button>
+      <details>
+        <summary>Mix</summary>
+        <div className="audio-mix-panel">
+          <label>
+            <span>Autoplay voice</span>
+            <input
+              type="checkbox"
+              checked={settings.autoplay}
+              onChange={(event) => onChange({ autoplay: event.target.checked })}
+            />
+          </label>
+          <label>
+            <span>Voice volume</span>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={settings.voiceVolume}
+              onChange={(event) => onChange({ voiceVolume: Number(event.target.value) })}
+            />
+          </label>
+          <label>
+            <span>Effects volume</span>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={settings.sfxVolume}
+              onChange={(event) => onChange({ sfxVolume: Number(event.target.value) })}
+            />
+          </label>
+          <label>
+            <span>Ambience volume</span>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={settings.ambienceVolume}
+              onChange={(event) => onChange({ ambienceVolume: Number(event.target.value) })}
+            />
+          </label>
+        </div>
+      </details>
     </div>
   );
 }
@@ -434,6 +546,10 @@ function StoryScreen({
   state,
   beatIndex,
   checkNotice,
+  audioSettings,
+  onAudioSettingsChange,
+  onReplayVoice,
+  onPauseVoice,
   onContinue,
   onChoose,
   onReturnToTitle,
@@ -443,6 +559,10 @@ function StoryScreen({
   state: GameState;
   beatIndex: number;
   checkNotice: CheckNotice | null;
+  audioSettings: AudioSettings;
+  onAudioSettingsChange: (settings: Partial<AudioSettings>) => void;
+  onReplayVoice: () => void;
+  onPauseVoice: () => void;
   onContinue: () => void;
   onChoose: (choice: Choice) => void;
   onReturnToTitle: () => void;
@@ -480,6 +600,7 @@ function StoryScreen({
           <span className="player-name">{profile.name}</span>
           <small>{profile.pronouns} / {worldById(origin.worldId)?.name} / {role.name}</small>
         </div>
+        <AudioSettingsPanel settings={audioSettings} onChange={onAudioSettingsChange} />
         <div className="story-resources" role="group" aria-label="Anchor status">
           <ResourceTrack label="Vitality" value={state.vitality} maximum={4} tone="vitality" />
           <ResourceTrack label="Strain" value={state.strain} maximum={10} tone="strain" />
@@ -559,9 +680,15 @@ function StoryScreen({
                   <small>{String(beatIndex + 1).padStart(2, "0")} / {String(scene.beats.length).padStart(2, "0")}</small>
                 </div>
                 <p>{beat.text}</p>
-                <button className="continue-action" onClick={onContinue} aria-keyshortcuts="ArrowRight">
-                  Continue dialogue <span aria-hidden="true">-&gt;</span>
-                </button>
+                <div className="beat-actions">
+                  <div className="voice-actions" role="group" aria-label="Voice line playback">
+                    <button type="button" onClick={onReplayVoice}>Replay voice line</button>
+                    <button type="button" onClick={onPauseVoice}>Pause voice line</button>
+                  </div>
+                  <button className="continue-action" onClick={onContinue} aria-keyshortcuts="ArrowRight">
+                    Continue dialogue <span aria-hidden="true">-&gt;</span>
+                  </button>
+                </div>
               </div>
             ) : scene.ending ? (
               <div className="ending-record" role="status">
@@ -606,7 +733,20 @@ function StoryScreen({
   );
 }
 
-export function App() {
+interface AppProps {
+  audioController?: AudioController;
+  persistAudioSettings?: boolean;
+}
+
+export function App({ audioController, persistAudioSettings = true }: AppProps = {}) {
+  const [audio] = useState(() => audioController ?? new AudioController());
+  const [audioSettings, setAudioSettings] = useState<AudioSettings>(() =>
+    audioController
+      ? audioController.settings
+      : persistAudioSettings
+        ? loadAudioSettings()
+        : { ...DEFAULT_AUDIO_SETTINGS },
+  );
   const [screen, setScreen] = useState<Screen>("title");
   const [selectedOrigin, setSelectedOrigin] = useState<OriginId | null>(null);
   const [selectedRole, setSelectedRole] = useState<RoleId | null>(null);
@@ -621,10 +761,54 @@ export function App() {
   const currentScene = gameState
     ? fullContent.scenes.find((scene) => scene.id === gameState.currentSceneId)
     : undefined;
+  const currentBeat = currentScene?.beats[beatIndex];
 
   useEffect(() => {
     headingRef.current?.focus();
   }, [screen, gameState?.currentSceneId]);
+
+  useEffect(() => {
+    audio.updateSettings(audioSettings);
+    if (!persistAudioSettings) return;
+    try {
+      window.localStorage.setItem(AUDIO_SETTINGS_KEY, JSON.stringify(audioSettings));
+    } catch {
+      // Playback settings remain session-local when storage is unavailable.
+    }
+  }, [audio, audioSettings, persistAudioSettings]);
+
+  useEffect(() => {
+    if (screen === "story" && currentBeat?.audioId) {
+      void audio.playVoice(currentBeat.audioId);
+    } else {
+      audio.stop();
+    }
+  }, [audio, currentBeat?.audioId, screen]);
+
+  useEffect(() => {
+    if (!audioSettings.sfxEnabled) {
+      audio.stopAmbience();
+      return;
+    }
+    if (screen === "origin" || screen === "identity") {
+      if (audio.currentAmbienceId !== "title-drone") void audio.playAmbience("title-drone");
+      return;
+    }
+    if (screen === "story" && currentScene) {
+      const ambienceId = ambienceForWorlds(currentScene.worldIds);
+      if (audio.currentAmbienceId !== ambienceId) void audio.playAmbience(ambienceId);
+      return;
+    }
+    audio.stopAmbience();
+  }, [audio, audioSettings.sfxEnabled, currentScene, screen]);
+
+  useEffect(
+    () => () => {
+      audio.stop();
+      audio.stopAmbience();
+    },
+    [audio],
+  );
 
   useEffect(() => {
     if (screen !== "story" || !currentScene || beatIndex >= currentScene.beats.length) return;
@@ -656,6 +840,7 @@ export function App() {
     setBeatIndex(0);
     setCheckNotice(null);
     setScreen("story");
+    void audio.playSfx("ui-confirm");
   }
 
   function makeChoice(choice: Choice) {
@@ -665,6 +850,20 @@ export function App() {
       ? { result: result.check, attribute: choice.check.attribute, difficulty: choice.check.difficulty }
       : null;
 
+    if (result.check) {
+      void audio.playSfx(result.check.outcome === "success" ? "success" : "failure");
+    } else if (result.state.vitality < gameState.vitality) {
+      void audio.playSfx("vitality-damage");
+    } else if (result.state.strain >= 9 && gameState.strain < 9) {
+      void audio.playSfx("convergence");
+    } else if (result.state.strain >= 6 && gameState.strain < 6) {
+      void audio.playSfx("strain-fracture");
+    } else if (result.state.strain > gameState.strain) {
+      void audio.playSfx("strain-flicker");
+    } else {
+      void audio.playSfx("ui-confirm");
+    }
+
     startTransition(() => {
       setGameState(result.state);
       setBeatIndex(0);
@@ -673,6 +872,8 @@ export function App() {
   }
 
   function returnToTitle() {
+    audio.stop();
+    audio.stopAmbience();
     setScreen("title");
     setSelectedOrigin(null);
     setSelectedRole(null);
@@ -685,7 +886,16 @@ export function App() {
   }
 
   if (screen === "title") {
-    return <TitleScreen headingRef={headingRef} onBegin={() => setScreen("origin")} />;
+    return (
+      <TitleScreen
+        headingRef={headingRef}
+        onBegin={() => {
+          if (audioSettings.sfxEnabled) void audio.playAmbience("title-drone");
+          void audio.playSfx("ui-confirm");
+          setScreen("origin");
+        }}
+      />
+    );
   }
 
   if (screen === "origin") {
@@ -693,9 +903,17 @@ export function App() {
       <OriginScreen
         headingRef={headingRef}
         selectedOrigin={selectedOrigin}
-        onSelect={setSelectedOrigin}
+        onSelect={(originId) => {
+          void audio.playSfx("ui-focus");
+          setSelectedOrigin(originId);
+        }}
         onBack={() => setScreen("title")}
-        onContinue={() => { if (selectedOrigin) setScreen("identity"); }}
+        onContinue={() => {
+          if (selectedOrigin) {
+            void audio.playSfx("ui-confirm");
+            setScreen("identity");
+          }
+        }}
       />
     );
   }
@@ -710,7 +928,10 @@ export function App() {
         selectedRole={selectedRole}
         onNameChange={setName}
         onPronounsChange={setPronouns}
-        onRoleSelect={setSelectedRole}
+        onRoleSelect={(roleId) => {
+          void audio.playSfx("ui-focus");
+          setSelectedRole(roleId);
+        }}
         onBack={() => setScreen("origin")}
         onSubmit={beginStory}
       />
@@ -725,7 +946,18 @@ export function App() {
         state={gameState}
         beatIndex={beatIndex}
         checkNotice={checkNotice}
+        audioSettings={audioSettings}
+        onAudioSettingsChange={(settings) => {
+          setAudioSettings((current) => ({ ...current, ...settings }));
+          if (settings.voiceEnabled === true && currentBeat?.audioId) {
+            audio.setVoiceEnabled(true);
+            void audio.playVoice(currentBeat.audioId);
+          }
+        }}
+        onReplayVoice={() => { void audio.replay(); }}
+        onPauseVoice={() => audio.pause()}
         onContinue={() => {
+          void audio.playSfx("ui-focus");
           if (currentScene) setBeatIndex((current) => Math.min(current + 1, currentScene.beats.length));
         }}
         onChoose={makeChoice}

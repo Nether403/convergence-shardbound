@@ -34,9 +34,9 @@ describe("drownedArrayFragment", () => {
 
   it("uses distinct Aura-2 English voices for every regional character", () => {
     expect(drownedArrayFragment.characters.map((character) => character.voiceModel)).toEqual([
-      "aura-2-athena-en",
-      "aura-2-orion-en",
-      "aura-2-thalia-en",
+      "aura-2-harmonia-en",
+      "aura-2-hyperion-en",
+      "aura-2-neptune-en",
     ]);
   });
 

@@ -1,0 +1,124 @@
+{
+  "format": "shardbound-release-receipt",
+  "version": 1,
+  "generatedAt": "2026-07-31T05:08:52.084Z",
+  "git": {
+    "head": "ec533d085ab3556600a813edaa23a618ba6ab4e4",
+    "status": [
+      "M RECOVERY-INVENTORY.json",
+      " M docs/RECOVERY.md",
+      " M docs/audio-bible.md",
+      " M e2e/app.spec.ts",
+      " M index.html",
+      " M package-lock.json",
+      " M package.json",
+      " M src/app/App.test.tsx",
+      " M src/app/App.tsx",
+      " M src/app/app.css",
+      " M src/content/crown-without-king.test.ts",
+      " M src/content/crown-without-king.ts",
+      " M src/content/drowned-array.test.ts",
+      " M src/content/drowned-array.ts",
+      " M src/content/glass-orchard.ts",
+      " M src/content/hub-finale.ts",
+      " M src/content/prologue.ts",
+      " M tests/setup.ts",
+      " M tsconfig.app.tsbuildinfo",
+      " M tsconfig.node.json",
+      " M tsconfig.node.tsbuildinfo",
+      " M vite.config.ts",
+      "?? README.md",
+      "?? RELEASE-RECEIPT.json",
+      "?? public/assets/audio/",
+      "?? public/favicon.svg",
+      "?? src/audio/",
+      "?? tools/audio/",
+      "?? tools/release-audit.mjs"
+    ]
+  },
+  "sourceFingerprint": "5c4756fac567a526293c088edf9226139e463b5a46f938cc2c1181974849390c",
+  "fingerprintedFiles": 783,
+  "commands": [
+    {
+      "label": "static checks and production build",
+      "command": "C:\\Program Files\\nodejs\\node.exe C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js run check",
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "output": "> shardbound-the-convergence@0.1.0 check\n> npm run typecheck && npm run lint && npm run test && npm run build\n\n\n> shardbound-the-convergence@0.1.0 typecheck\n> tsc -b --pretty false\n\n\n> shardbound-the-convergence@0.1.0 lint\n> eslint .\n\n\n> shardbound-the-convergence@0.1.0 test\n> vitest run\n\n\n RUN  v4.1.10 D:/Concept projectcs/The Convergence-Shardbound/game-shardbound-recovered\n\n ✓ src/audio/audio-controller.test.ts (8 tests) 41ms\n ✓ src/content/crown-without-king.test.ts (8 tests) 69ms\n ✓ src/content/hub-finale.test.ts (7 tests) 33ms\n ✓ src/engine/state.test.ts (4 tests) 27ms\n ✓ src/audio/voice-catalog.test.ts (3 tests) 143ms\n ✓ src/engine/save.test.ts (5 tests) 46ms\n ✓ src/engine/encounter.test.ts (7 tests) 37ms\n ✓ src/engine/story.test.ts (5 tests) 120ms\n ✓ src/content/drowned-array.test.ts (7 tests) 33ms\n ✓ src/content/prologue.test.ts (4 tests) 37ms\n ✓ src/engine/checks.test.ts (5 tests) 27ms\n ✓ src/content/full-content.test.ts (3 tests) 21ms\n ✓ src/app/App.test.tsx (5 tests) 14633ms\n     ✓ opens the four-origin atlas from the title screen  1746ms\n     ✓ creates an Anchor and opens the deterministic first scene  2805ms\n     ✓ loads the authored voice line and exposes replay, pause, and mute controls  2854ms\n     ✓ can follow the complete prologue record to the Stillpoint  7195ms\n ✓ src/content/glass-orchard.test.ts (4 tests) 19ms\n ✓ src/content/fragments.test.ts (1 test) 13ms\n ✓ src/audio/voice-cast.test.ts (3 tests) 13ms\n\n Test Files  16 passed (16)\n      Tests  79 passed (79)\n   Start at  07:05:31\n   Duration  27.51s (transform 2.13s, setup 18.99s, import 5.32s, tests 15.31s, environment 120.89s)\n\n\n> shardbound-the-convergence@0.1.0 build\n> tsc -b && vite build\n\nvite v8.1.5 building client environment for production...\n\u001b[2K\rtransforming...✓ 27 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.63 kB │ gzip:  0.36 kB\ndist/assets/index-CsnXMcnC.css   28.66 kB │ gzip:  6.98 kB\ndist/assets/index-4uppWOGR.js   308.22 kB │ gzip: 88.22 kB\n\n✓ built in 1.28s"
+    },
+    {
+      "label": "desktop and mobile browser journeys",
+      "command": "C:\\Program Files\\nodejs\\node.exe C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js run test:e2e",
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "output": "> shardbound-the-convergence@0.1.0 test:e2e\n> npm run build && playwright test\n\n\n> shardbound-the-convergence@0.1.0 build\n> tsc -b && vite build\n\nvite v8.1.5 building client environment for production...\n\u001b[2K\rtransforming...✓ 27 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.63 kB │ gzip:  0.36 kB\ndist/assets/index-CsnXMcnC.css   28.66 kB │ gzip:  6.98 kB\ndist/assets/index-4uppWOGR.js   308.22 kB │ gzip: 88.22 kB\n\n✓ built in 1.26s\n\nRunning 8 tests using 4 workers\n\n  ok 1 [chromium] › e2e\\app.spec.ts:40:1 › title opens the four-world origin atlas (9.2s)\n  ok 3 [chromium] › e2e\\app.spec.ts:55:1 › identity and role setup opens the illustrated first scene (9.3s)\n  ok 2 [chromium] › e2e\\app.spec.ts:68:1 › voice playback and audio mix controls are available in the story (12.1s)\n  ok 5 [mobile-chromium] › e2e\\app.spec.ts:40:1 › title opens the four-world origin atlas (4.4s)\n  ok 6 [mobile-chromium] › e2e\\app.spec.ts:55:1 › identity and role setup opens the illustrated first scene (8.6s)\n  ok 4 [chromium] › e2e\\app.spec.ts:99:1 › the full prologue reaches the Stillpoint (27.3s)\n  ok 7 [mobile-chromium] › e2e\\app.spec.ts:68:1 › voice playback and audio mix controls are available in the story (9.9s)\n  ok 8 [mobile-chromium] › e2e\\app.spec.ts:99:1 › the full prologue reaches the Stillpoint (18.8s)\n\n  8 passed (46.4s)"
+    },
+    {
+      "label": "offline voice asset audit",
+      "command": "python.exe tools/audio/generate-voices.py --check",
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "output": "CHECK OK: 260/260 selected runtime clips valid; 0 missing. Runtime manifest contains 260/260 total entries and matches the expected manifest."
+    },
+    {
+      "label": "offline sound library audit",
+      "command": "python.exe tools/audio/generate-sfx.py --check",
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "output": "CHECK OK: 24/24 valid cues (18/18 SFX, 6/6 ambience).\r\nSFX: D:\\Concept projectcs\\The Convergence-Shardbound\\game-shardbound-recovered\\public\\assets\\audio\\sfx\r\nAmbience: D:\\Concept projectcs\\The Convergence-Shardbound\\game-shardbound-recovered\\public\\assets\\audio\\ambience\r\nManifest: D:\\Concept projectcs\\The Convergence-Shardbound\\game-shardbound-recovered\\public\\assets\\audio\\sound-manifest.json"
+    },
+    {
+      "label": "image asset audit",
+      "command": "C:\\Program Files\\nodejs\\node.exe C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js run assets:images -- --check",
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "output": "> shardbound-the-convergence@0.1.0 assets:images\n> uv run --project ../SpriteGameGen/backend python tools/images/azure-generate.py --check\n\nCHECK OK: provider calls disabled; no files or state were changed.\r\nCatalog: 70 entries (5 world, 22 portrait, 42 scene, 1 title).\r\nCredentials: endpoint, API key, and deployment parsed successfully (values hidden).\r\nReconciliation: 70 skippable, 0 state-completed but missing, 0 existing but not state-completed, 0 pending.\r\nSelected pending after --kind filtering: 0."
+    },
+    {
+      "label": "production dependency audit",
+      "command": "C:\\Program Files\\nodejs\\node.exe C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js audit --omit=dev --audit-level=high",
+      "exitCode": 0,
+      "signal": null,
+      "error": null,
+      "output": "found 0 vulnerabilities"
+    }
+  ],
+  "assets": {
+    "images": 70,
+    "voices": 260,
+    "soundEffects": 18,
+    "ambience": 6,
+    "voiceManifestEntries": 260,
+    "voiceStateCompleted": 260,
+    "voiceStateFailed": 0,
+    "soundManifestEntries": 24,
+    "sttSamples": 37,
+    "sttFailures": 0,
+    "voiceCatalogSha256": "ca58590ae564bb68a8084dd8057901db460be0dcc07233882c51f1354033a720",
+    "voiceStateSha256": "b409c039a2feba6d1639c537c06c66718284b9d203ddb4907482e8e2e941f737",
+    "sttAuditSha256": "f5d490d71b7279e51d15accc82ac91a6a34bc9206b05b08642c7765e0e29d374",
+    "sttCatalogSha256": "ca58590ae564bb68a8084dd8057901db460be0dcc07233882c51f1354033a720",
+    "productionBundleBytes": 48007610
+  },
+  "secretScan": {
+    "patterns": [
+      "DEEPGRAM_API_KEY\\s*=",
+      "AZURE_OPENAI_API_KEY\\s*=",
+      "AIza[0-9A-Za-z_-]{20,}",
+      "-----BEGIN PRIVATE KEY-----"
+    ],
+    "scannedTextFiles": 335,
+    "matches": []
+  },
+  "passed": true,
+  "backup": {
+    "path": "C:\\Users\\van_d\\AppData\\Local\\Temp\\opencode\\shardbound-audio-release-final-v2-2026-07-31.zip",
+    "bytes": 143066237,
+    "sha256": "d2b9928fa7cf3b565cf3175a54ae1a302dd2911c9b626d4e6ff29ae14924a8a3"
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "pipelineVersion": "local-ffmpeg-aeval-opus-v2",
+  "format": {
+    "container": "ogg",
+    "codec": "opus",
+    "sampleRate": 48000,
+    "channels": 1
+  },
+  "entries": {
+    "ui-focus": {
+      "url": "/assets/audio/sfx/ui-focus.ogg",
+      "duration": 0.24,
+      "loop": false,
+      "description": "A brief glassy tick indicates that an interface control has focus."
+    },
+    "ui-confirm": {
+      "url": "/assets/audio/sfx/ui-confirm.ogg",
+      "duration": 0.52,
+      "loop": false,
+      "description": "A warm two-note chime confirms a selection."
+    },
+    "roll": {
+      "url": "/assets/audio/sfx/roll.ogg",
+      "duration": 1.25,
+      "loop": false,
+      "description": "A tumbling sequence of low knocks accompanies a randomized roll."
+    },
+    "success": {
+      "url": "/assets/audio/sfx/success.ogg",
+      "duration": 1.4,
+      "loop": false,
+      "description": "An ascending four-note flourish announces success."
+    },
+    "failure": {
+      "url": "/assets/audio/sfx/failure.ogg",
+      "duration": 1.15,
+      "loop": false,
+      "description": "A descending, unsettled tone signals failure."
+    },
+    "law-oath": {
+      "url": "/assets/audio/sfx/law-oath.ogg",
+      "duration": 1.7,
+      "loop": false,
+      "description": "A solemn low bell marks an oath taking effect."
+    },
+    "law-observation": {
+      "url": "/assets/audio/sfx/law-observation.ogg",
+      "duration": 1.35,
+      "loop": false,
+      "description": "A searching ping and quiet echo indicate that an action is being observed."
+    },
+    "law-debt": {
+      "url": "/assets/audio/sfx/law-debt.ogg",
+      "duration": 1.6,
+      "loop": false,
+      "description": "Three falling metallic notes register a debt or deferred cost."
+    },
+    "law-attention": {
+      "url": "/assets/audio/sfx/law-attention.ogg",
+      "duration": 1.05,
+      "loop": false,
+      "description": "Three urgent tones call attention to a law trigger."
+    },
+    "strain-flicker": {
+      "url": "/assets/audio/sfx/strain-flicker.ogg",
+      "duration": 0.58,
+      "loop": false,
+      "description": "A rapid unstable flutter warns that strain is rising."
+    },
+    "strain-fracture": {
+      "url": "/assets/audio/sfx/strain-fracture.ogg",
+      "duration": 1.2,
+      "loop": false,
+      "description": "A brittle snap followed by a low collapse marks a strain fracture."
+    },
+    "convergence": {
+      "url": "/assets/audio/sfx/convergence.ogg",
+      "duration": 2.8,
+      "loop": false,
+      "description": "Layered rising tones gather into a single convergence surge."
+    },
+    "portal": {
+      "url": "/assets/audio/sfx/portal.ogg",
+      "duration": 2.3,
+      "loop": false,
+      "description": "A deep opening sweep and circling shimmer signal portal travel."
+    },
+    "impact": {
+      "url": "/assets/audio/sfx/impact.ogg",
+      "duration": 0.55,
+      "loop": false,
+      "description": "A compact low thud marks a solid impact."
+    },
+    "guard-break": {
+      "url": "/assets/audio/sfx/guard-break.ogg",
+      "duration": 0.95,
+      "loop": false,
+      "description": "A metallic crack and short drop signal a broken guard."
+    },
+    "resolve-break": {
+      "url": "/assets/audio/sfx/resolve-break.ogg",
+      "duration": 1.25,
+      "loop": false,
+      "description": "A heavy, descending chord marks resolve giving way."
+    },
+    "vitality-damage": {
+      "url": "/assets/audio/sfx/vitality-damage.ogg",
+      "duration": 0.75,
+      "loop": false,
+      "description": "Two muted pulses and a downward scrape indicate vitality damage."
+    },
+    "vitality-heal": {
+      "url": "/assets/audio/sfx/vitality-heal.ogg",
+      "duration": 1.25,
+      "loop": false,
+      "description": "A gentle rising harmony indicates restored vitality."
+    },
+    "ambience-nexus": {
+      "url": "/assets/audio/ambience/ambience-nexus.ogg",
+      "duration": 20.0,
+      "loop": true,
+      "description": "A steady resonant hub with slow harmonic pulses for the Nexus."
+    },
+    "ambience-march": {
+      "url": "/assets/audio/ambience/ambience-march.ogg",
+      "duration": 20.0,
+      "loop": true,
+      "description": "A distant measured tread over a restrained low drone for the March."
+    },
+    "ambience-helix": {
+      "url": "/assets/audio/ambience/ambience-helix.ogg",
+      "duration": 20.0,
+      "loop": true,
+      "description": "Interweaving tones slowly beat and spiral through the Helix ambience."
+    },
+    "ambience-briar": {
+      "url": "/assets/audio/ambience/ambience-briar.ogg",
+      "duration": 20.0,
+      "loop": true,
+      "description": "An organic low hum with periodic rustling overtones for the Briar."
+    },
+    "ambience-nocturne": {
+      "url": "/assets/audio/ambience/ambience-nocturne.ogg",
+      "duration": 20.0,
+      "loop": true,
+      "description": "A dark, spacious drone with faint recurring high tones for Nocturne."
+    },
+    "title-drone": {
+      "url": "/assets/audio/ambience/title-drone.ogg",
+      "duration": 20.0,
+      "loop": true,
+      "description": "A broad, slowly breathing chord establishes the title screen atmosphere."
+    }
+  }
+}

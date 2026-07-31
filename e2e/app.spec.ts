@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import axe from "axe-core";
 
 const consoleIssues = new WeakMap<Page, string[]>();
 
@@ -62,6 +63,37 @@ test("identity and role setup opens the illustrated first scene", async ({ page 
   );
   await expect(page.getByLabel("Vitality 4 of 4")).toBeVisible();
   await expect(page.getByLabel("Strain 0 of 10")).toBeVisible();
+});
+
+test("voice playback and audio mix controls are available in the story", async ({ page }) => {
+  await page.goto("/");
+  await beginRecord(page);
+
+  const voiceResponse = await page.request.get(
+    "/assets/audio/voices/audio.prologue.falling-dragon.001.ogg",
+  );
+  expect(voiceResponse.ok()).toBe(true);
+  expect(voiceResponse.headers()["content-type"]).toContain("audio/ogg");
+
+  await expect(page.getByRole("button", { name: "Replay voice line" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause voice line" })).toBeVisible();
+  await page.getByRole("button", { name: "Mute voices" }).click();
+  await expect(page.getByRole("button", { name: "Enable voices" })).toBeVisible();
+
+  await page.getByText("Mix", { exact: true }).click();
+  await expect(page.getByLabel("Autoplay voice")).toBeVisible();
+  await expect(page.getByLabel("Voice volume")).toHaveValue("0.85");
+  await expect(page.getByLabel("Effects volume")).toHaveValue("0.65");
+  await expect(page.getByLabel("Ambience volume")).toHaveValue("0.35");
+
+  await page.addScriptTag({ content: axe.source });
+  const accessibility = await page.evaluate(async () => {
+    const runtime = (globalThis as typeof globalThis & {
+      axe: { run(): Promise<{ violations: unknown[] }> };
+    }).axe;
+    return runtime.run();
+  });
+  expect(accessibility.violations).toEqual([]);
 });
 
 test("the full prologue reaches the Stillpoint", async ({ page }) => {

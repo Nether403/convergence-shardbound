@@ -26,9 +26,9 @@ describe("crownWithoutKingFragment", () => {
     const characters = crownWithoutKingFragment.characters;
     const voices = characters.map((character) => character.voiceModel);
     const allowedVoices = new Set([
-      "aura-2-athena-en",
-      "aura-2-orion-en",
-      "aura-2-thalia-en",
+      "aura-2-cora-en",
+      "aura-2-arcas-en",
+      "aura-2-odysseus-en",
     ]);
 
     expect(characters).toHaveLength(3);

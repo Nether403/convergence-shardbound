@@ -2,11 +2,41 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
+import { AudioController, type AudioFactory } from "../audio/audio-controller";
 import { App, createAnchorState } from "./App";
 
-async function reachIdentitySetup() {
+class FakeAudio {
+  src = "";
+  volume = 1;
+  currentTime = 0;
+  loop = false;
+  playCalls = 0;
+  pauseCalls = 0;
+
+  play(): Promise<void> {
+    this.playCalls += 1;
+    return Promise.resolve();
+  }
+
+  pause(): void {
+    this.pauseCalls += 1;
+  }
+}
+
+function testAudioController(settings: { autoplay?: boolean } = {}) {
+  const audios: FakeAudio[] = [];
+  const factory: AudioFactory = () => {
+    const audio = new FakeAudio();
+    audios.push(audio);
+    return audio;
+  };
+  return { audios, controller: new AudioController(factory, settings) };
+}
+
+async function reachIdentitySetup(audioController?: AudioController) {
   const user = userEvent.setup();
-  render(<App />);
+  const controller = audioController ?? testAudioController({ autoplay: false }).controller;
+  render(<App audioController={controller} persistAudioSettings={false} />);
 
   await user.click(screen.getByRole("button", { name: "Open the collision atlas" }));
   await user.click(screen.getByRole("button", { name: /The Crowned March/ }));
@@ -15,8 +45,8 @@ async function reachIdentitySetup() {
   return user;
 }
 
-async function beginAsMarchWarden() {
-  const user = await reachIdentitySetup();
+async function beginAsMarchWarden(audioController?: AudioController) {
+  const user = await reachIdentitySetup(audioController);
 
   await user.type(screen.getByLabelText("Anchor name"), "Aster Vale");
   await user.type(screen.getByLabelText("Pronouns"), "they / them");
@@ -51,7 +81,8 @@ describe("App", () => {
 
   it("opens the four-origin atlas from the title screen", async () => {
     const user = userEvent.setup();
-    render(<App />);
+    const { controller } = testAudioController({ autoplay: false });
+    render(<App audioController={controller} persistAudioSettings={false} />);
 
     expect(screen.getByRole("heading", { name: "Shardbound: The Convergence" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Open the collision atlas" }));
@@ -74,6 +105,27 @@ describe("App", () => {
     expect(screen.getByLabelText("Vitality 4 of 4")).toBeVisible();
     expect(screen.getByLabelText("Strain 0 of 10")).toBeVisible();
     expect(screen.getByText("Aster Vale", { selector: ".player-name" })).toBeVisible();
+  });
+
+  it("loads the authored voice line and exposes replay, pause, and mute controls", async () => {
+    const { audios, controller } = testAudioController({ autoplay: false });
+    const user = await beginAsMarchWarden(controller);
+
+    const voice = audios.find((audio) => audio.src.includes("/voices/"));
+    expect(voice?.src).toBe(
+      "/assets/audio/voices/audio.prologue.falling-dragon.001.ogg",
+    );
+    expect(voice?.playCalls).toBe(0);
+
+    await user.click(screen.getByRole("button", { name: "Replay voice line" }));
+    expect(voice?.playCalls).toBe(1);
+
+    await user.click(screen.getByRole("button", { name: "Pause voice line" }));
+    expect(voice?.pauseCalls).toBe(1);
+
+    await user.click(screen.getByRole("button", { name: "Mute voices" }));
+    expect(controller.settings.voiceEnabled).toBe(false);
+    expect(voice?.src).toBe("");
   });
 
   it("can follow the complete prologue record to the Stillpoint", async () => {

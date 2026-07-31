@@ -1,15 +1,16 @@
 import type { Beat, Character, Scene } from "./schema";
 import type { ContentFragment } from "./fragments";
 
-type Line = readonly [speakerId: string, text: string];
+type Line = readonly [speakerId: string, text: string, spokenText?: string];
 
 function voicedBeats(sceneId: string, lines: readonly Line[]): Beat[] {
-  return lines.map(([speakerId, text], index) => {
+  return lines.map(([speakerId, text, spokenText], index) => {
     const sequence = String(index + 1).padStart(3, "0");
     return {
       id: `beat.${sceneId}.${sequence}`,
       speakerId,
       text,
+      ...(spokenText ? { spokenText } : {}),
       audioId: `audio.${sceneId}.${sequence}`,
     };
   });
@@ -45,7 +46,7 @@ const characters: Character[] = [
     name: "Tessera Voss",
     kind: "nexus",
     portraitId: "image.portrait.tessera-voss",
-    voiceModel: "aura-2-athena-en",
+    voiceModel: "aura-2-hera-en",
   },
 ];
 
@@ -311,7 +312,11 @@ const scenes: Scene[] = [
       ["narrator", "Harvested power repairs roads, calms collisions, and carries food through doors once reserved for armies."],
       ["character.caldrin", "A mortal throne is still a throne. At least this one must hear the crowd outside its chamber."],
       ["narrator", "The council publishes every correction, including the lives each correction may overwrite. Some decisions still choose a lesser grave."],
-      ["narrator", "Iona-7 audits the controls. Nettle plants dissent in every ceremony. Caldrin binds each ruler to a short and answerable oath."],
+      [
+        "narrator",
+        "Iona-7 audits the controls. Nettle plants dissent in every ceremony. Caldrin binds each ruler to a short and answerable oath.",
+        "The archivist, Eye-oh-na Seven, audits the controls. Nettle plants dissent in every ceremony. Cal-drin binds each ruler to a short and answerable oath.",
+      ],
       ["narrator", "You fulfill your vow to take the Loom from gods and dead mechanisms, but power does not become innocent when it becomes human."],
       ["narrator", "The Engine wears no true crown. Even so, every generation must decide whether the hands upon it have begun to believe they do."],
     ]),

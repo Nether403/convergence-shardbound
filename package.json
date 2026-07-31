@@ -14,6 +14,13 @@
     "test:e2e": "npm run build && playwright test",
     "assets:catalog": "tsx tools/images/build-catalog.ts",
     "assets:images": "uv run --project ../SpriteGameGen/backend python tools/images/azure-generate.py",
+    "assets:voice-catalog": "tsx tools/audio/build-voice-catalog.ts",
+    "assets:voices": "python tools/audio/generate-voices.py",
+    "assets:voices:audit": "python tools/audio/generate-voices.py --check",
+    "assets:voices:stt-audit": "python tools/audio/audit-voice-transcripts.py",
+    "assets:sfx": "python tools/audio/generate-sfx.py",
+    "assets:sfx:audit": "python tools/audio/generate-sfx.py --check",
+    "assets:audio:audit": "npm run assets:voices:audit && npm run assets:sfx:audit",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {
@@ -22,9 +29,8 @@
     "zod": "4.4.3"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.12.1",
     "@eslint/js": "10.0.1",
-    "@playwright/test": "1.62.0",
+    "@playwright/test": "1.62.1",
     "@testing-library/jest-dom": "7.0.0",
     "@testing-library/react": "16.3.2",
     "@testing-library/user-event": "14.6.1",
@@ -32,6 +38,7 @@
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "6.0.4",
+    "axe-core": "4.12.1",
     "eslint": "10.8.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.8.0",
