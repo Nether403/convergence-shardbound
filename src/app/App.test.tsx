@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AudioController, type AudioFactory } from "../audio/audio-controller";
+import { fullContent } from "../content/full-content";
 import { createSession, parseSessionJson, serializeSession } from "../engine/save";
 import { SessionStore, type KeyValueStorage } from "../engine/session-store";
 import { createInitialState } from "../engine/state";
@@ -168,6 +169,96 @@ describe("App", () => {
     expect(screen.getByLabelText("Vitality 4 of 4")).toBeVisible();
     expect(screen.getByLabelText("Strain 0 of 10")).toBeVisible();
     expect(screen.getByText("Aster Vale", { selector: ".player-name" })).toBeVisible();
+  });
+
+  it("shows origin and speaker portraits and opens the live dossier with restored focus", async () => {
+    const user = await beginAsMarchWarden();
+
+    expect(screen.getByRole("img", { name: "Aster Vale origin portrait" })).toHaveAttribute(
+      "src",
+      "/assets/images/image.portrait.avatar-march.webp",
+    );
+    await user.click(screen.getByRole("button", { name: "Continue dialogue" }));
+    expect(screen.getByRole("img", { name: "Caldrin Vey portrait" })).toHaveAttribute(
+      "src",
+      "/assets/images/image.portrait.caldrin.webp",
+    );
+
+    const dossierButton = screen.getByRole("button", { name: "Open Anchor dossier" });
+    await user.click(dossierButton);
+    expect(screen.getByRole("dialog", { name: "Anchor dossier" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Finale eligibility" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Close dossier/ })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(dossierButton).toHaveFocus();
+  });
+
+  it("shows all finale requirements at the last pattern", async () => {
+    const store = new SessionStore(new MemoryStorage());
+    const finale = fullContent.scenes.find((scene) => scene.id === "finale.last-pattern")!;
+    store.saveAutosave(createSession({
+      profile: {
+        name: "Aster Vale",
+        pronouns: "they / them",
+        originId: "march",
+        roleId: "warden",
+      },
+      state: createInitialState({
+        currentSceneId: finale.id,
+        seed: 17,
+        attributes: { force: 4, finesse: 1, insight: 1, spirit: 1 },
+        tags: ["tag.emberwake-born", "tag.vanguard"],
+      }),
+      screen: "story",
+      beatIndex: finale.beats.length,
+      playtimeMs: 40_000,
+    }));
+    const { controller } = testAudioController({ autoplay: false });
+    render(<App audioController={controller} persistAudioSettings={false} sessionStore={store} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Continue Aster Vale/ }));
+    const eligibility = screen.getByRole("complementary", { name: "Ending eligibility" });
+    expect(within(eligibility).getByText("The Living Weave")).toBeVisible();
+    expect(within(eligibility).getAllByText("Locked").length).toBeGreaterThan(0);
+    expect(within(eligibility).getByText(/Recover the Glass Orchard truth/)).toBeVisible();
+    expect(within(eligibility).getByText(/Raise Nettle's loyalty/)).toBeVisible();
+  });
+
+  it("renders the personalized final record and can begin a new Anchor", async () => {
+    const store = new SessionStore(new MemoryStorage());
+    const ending = fullContent.scenes.find((scene) => scene.id === "finale.severance")!;
+    store.saveAutosave(createSession({
+      profile: {
+        name: "Aster Vale",
+        pronouns: "they / them",
+        originId: "march",
+        roleId: "warden",
+      },
+      state: {
+        ...createInitialState({
+          currentSceneId: ending.id,
+          seed: 23,
+          attributes: { force: 4, finesse: 1, insight: 1, spirit: 1 },
+          tags: ["tag.emberwake-born", "tag.vanguard"],
+        }),
+        strain: 5,
+        loyalty: { "character.caldrin": 2 },
+        encounterOutcomes: { "encounter.prologue.burning-furrow": "victory-resolve" },
+      },
+      screen: "story",
+      beatIndex: ending.beats.length,
+      playtimeMs: 120_000,
+    }));
+    const { controller } = testAudioController({ autoplay: false });
+    const user = userEvent.setup();
+    render(<App audioController={controller} persistAudioSettings={false} sessionStore={store} />);
+
+    await user.click(screen.getByRole("button", { name: /Continue Aster Vale/ }));
+    expect(screen.getByText("Final record", { selector: ".ending-coda__folio p" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Anchor summary" })).toBeVisible();
+    expect(screen.getByText("Resolved through understanding")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Begin a new Anchor" }));
+    expect(screen.getByRole("heading", { name: "Choose your origin" })).toBeVisible();
   });
 
   it("loads the authored voice line and exposes replay, pause, and mute controls", async () => {

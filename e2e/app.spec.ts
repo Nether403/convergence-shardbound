@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import axe from "axe-core";
 import { readFile } from "node:fs/promises";
 
+import { fullContent } from "../src/content/full-content";
 import { createSession, parseSessionJson, serializeSession } from "../src/engine/save";
 import { createInitialState } from "../src/engine/state";
 
@@ -75,6 +76,96 @@ test("identity and role setup opens the illustrated first scene", async ({ page 
   );
   await expect(page.getByLabel("Vitality 4 of 4")).toBeVisible();
   await expect(page.getByLabel("Strain 0 of 10")).toBeVisible();
+});
+
+test("portraits and the living dossier expose the current record accessibly", async ({ page }) => {
+  await page.goto("/");
+  await beginRecord(page);
+
+  await expect(page.getByRole("img", { name: "Aster Vale origin portrait" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue dialogue" }).click();
+  await expect(page.getByRole("img", { name: "Caldrin Vey portrait" })).toBeVisible();
+
+  const opener = page.getByRole("button", { name: "Open Anchor dossier" });
+  await opener.click();
+  await expect(page.getByRole("button", { name: /Close dossier/ })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Finale eligibility" })).toBeVisible();
+  await expect(page.getByText(/Recover the Glass Orchard truth/)).toBeVisible();
+  await page.addScriptTag({ content: axe.source });
+  const accessibility = await page.evaluate(async () => {
+    const runtime = (globalThis as typeof globalThis & {
+      axe: { run(): Promise<{ violations: unknown[] }> };
+    }).axe;
+    return runtime.run();
+  });
+  expect(accessibility.violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+});
+
+test("a completed journey renders its personalized final record and replay actions", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Manage saves" }).click();
+  const ending = fullContent.scenes.find((scene) => scene.id === "finale.living-weave")!;
+  const imported = createSession({
+    profile: {
+      name: "Aster Vale",
+      pronouns: "they / them",
+      originId: "march",
+      roleId: "warden",
+    },
+    state: {
+      ...createInitialState({
+        currentSceneId: ending.id,
+        seed: 117,
+        attributes: { force: 4, finesse: 1, insight: 1, spirit: 1 },
+        tags: ["tag.emberwake-born", "tag.vanguard", "tag.shardbound"],
+      }),
+      strain: 7,
+      flags: {
+        "flag.region.glass-complete": true,
+        "flag.glass-orchard-compact": true,
+        "flag.region.drowned-complete": true,
+        "flag.synthetic-personhood-recognized": true,
+        "flag.region.crown-complete": true,
+        "flag.region.crown-oath-ruler": true,
+      },
+      loyalty: {
+        "character.caldrin": 3,
+        "character.iona-7": 3,
+        "character.nettle": 3,
+      },
+      reputation: { "faction.independents": 3 },
+      encounterOutcomes: {
+        "encounter.prologue.burning-furrow": "victory-resolve",
+        "encounter.glass.hunter": "victory-guard",
+      },
+    },
+    screen: "story",
+    beatIndex: ending.beats.length,
+    playtimeMs: 600_000,
+  });
+  await page.getByLabel("Import save file").setInputFiles({
+    name: "living-weave.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(serializeSession(imported)),
+  });
+  await page.getByRole("button", { name: "Confirm import" }).click();
+
+  await expect(page.getByText("Final record", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Anchor summary" })).toBeVisible();
+  await expect(page.getByText("Resolved through understanding")).toBeVisible();
+  await expect(page.locator(".ending-coda__encounters strong", { hasText: "Guard broken" })).toBeVisible();
+  await page.addScriptTag({ content: axe.source });
+  const accessibility = await page.evaluate(async () => {
+    const runtime = (globalThis as typeof globalThis & {
+      axe: { run(): Promise<{ violations: unknown[] }> };
+    }).axe;
+    return runtime.run();
+  });
+  expect(accessibility.violations).toEqual([]);
+  await page.getByRole("button", { name: "Begin a new Anchor" }).click();
+  await expect(page.getByRole("heading", { name: "Choose your origin" })).toBeVisible();
 });
 
 test("voice playback and audio mix controls are available in the story", async ({ page }) => {

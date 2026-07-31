@@ -16,6 +16,8 @@ import {
 } from "../audio/audio-controller";
 import { fullContent } from "../content/full-content";
 import type { Choice } from "../content/schema";
+import { buildDossier } from "../domain/dossier";
+import { buildEndingRecap } from "../domain/ending-recap";
 import type { CheckResult } from "../engine/checks";
 import {
   availableSpecialActions,
@@ -46,6 +48,8 @@ import {
   type Attributes,
   type GameState,
 } from "../engine/state";
+import { DossierOverlay } from "./DossierOverlay";
+import { EndingRecord } from "./EndingRecord";
 import "./app.css";
 
 type Screen = "title" | "origin" | "identity" | "story";
@@ -356,6 +360,18 @@ function displaySpeaker(speakerId: string, profile: PlayerProfile): string {
   if (speakerId === "narrator") return "Collision archive";
   if (speakerId.startsWith("character.avatar-")) return profile.name;
   return fullContent.characters.find((character) => character.id === speakerId)?.name ?? speakerId;
+}
+
+function speakerPortraitId(speakerId: string, profile: PlayerProfile): string | null {
+  const characterId = speakerId.startsWith("character.avatar-")
+    ? `character.avatar-${profile.originId}`
+    : speakerId;
+  return fullContent.characters.find((character) => character.id === characterId)?.portraitId ?? null;
+}
+
+function playerPortraitId(profile: PlayerProfile): string {
+  return speakerPortraitId(`character.avatar-${profile.originId}`, profile)
+    ?? `image.portrait.avatar-${profile.originId}`;
 }
 
 function titleCase(value: string): string {
@@ -724,10 +740,12 @@ function StoryScreen({
   onReplayVoice,
   onPauseVoice,
   onOpenSaveManager,
+  onOpenDossier,
   onBeginEncounter,
   onEncounterCommand,
   onContinue,
   onChoose,
+  onBeginNewAnchor,
   onReturnToTitle,
 }: {
   headingRef: RefObject<HTMLHeadingElement | null>;
@@ -741,10 +759,12 @@ function StoryScreen({
   onReplayVoice: () => void;
   onPauseVoice: () => void;
   onOpenSaveManager: () => void;
+  onOpenDossier: () => void;
   onBeginEncounter: () => void;
   onEncounterCommand: (command: EncounterCommand) => void;
   onContinue: () => void;
   onChoose: (choice: Choice) => void;
+  onBeginNewAnchor: () => void;
   onReturnToTitle: () => void;
 }) {
   const scene = fullContent.scenes.find((item) => item.id === state.currentSceneId);
@@ -771,6 +791,8 @@ function StoryScreen({
     ? fullContent.encounters.find((encounter) => encounter.id === scene.encounterId)
     : undefined;
   const sceneNumber = Math.max(1, fullContent.scenes.findIndex((item) => item.id === scene.id) + 1);
+  const dossier = buildDossier(profile, state);
+  const currentSpeakerPortraitId = beat ? speakerPortraitId(beat.speakerId, profile) : null;
 
   return (
     <main className="story-screen">
@@ -780,12 +802,23 @@ function StoryScreen({
           <small>collision atlas</small>
         </button>
         <div className="player-docket">
-          <span className="player-name">{profile.name}</span>
-          <small>{profile.pronouns} / {worldById(origin.worldId)?.name} / {role.name}</small>
+          <img
+            src={`/assets/images/${playerPortraitId(profile)}.webp`}
+            alt={`${profile.name} origin portrait`}
+          />
+          <div>
+            <span className="player-name">{profile.name}</span>
+            <small>{profile.pronouns} / {worldById(origin.worldId)?.name} / {role.name}</small>
+          </div>
         </div>
-        <button className="session-button" type="button" onClick={onOpenSaveManager}>
-          Open save manager
-        </button>
+        <div className="story-record-actions">
+          <button className="session-button" type="button" onClick={onOpenDossier}>
+            Open Anchor dossier
+          </button>
+          <button className="session-button" type="button" onClick={onOpenSaveManager}>
+            Open save manager
+          </button>
+        </div>
         <AudioSettingsPanel settings={audioSettings} onChange={onAudioSettingsChange} />
         <div className="story-resources" role="group" aria-label="Anchor status">
           <ResourceTrack label="Vitality" value={state.vitality} maximum={4} tone="vitality" />
@@ -863,20 +896,34 @@ function StoryScreen({
             )}
 
             {beat ? (
-              <div className="current-beat" key={beat.id}>
-                <div className="speaker-line">
-                  <span>{displaySpeaker(beat.speakerId, profile)}</span>
-                  <small>{String(beatIndex + 1).padStart(2, "0")} / {String(scene.beats.length).padStart(2, "0")}</small>
-                </div>
-                <p>{beat.text}</p>
-                <div className="beat-actions">
-                  <div className="voice-actions" role="group" aria-label="Voice line playback">
-                    <button type="button" onClick={onReplayVoice}>Replay voice line</button>
-                    <button type="button" onClick={onPauseVoice}>Pause voice line</button>
+              <div
+                className={`current-beat${currentSpeakerPortraitId ? " current-beat--with-portrait" : ""}`}
+                key={beat.id}
+              >
+                {currentSpeakerPortraitId && (
+                  <figure className="speaker-portrait">
+                    <img
+                      src={`/assets/images/${currentSpeakerPortraitId}.webp`}
+                      alt={`${displaySpeaker(beat.speakerId, profile)} portrait`}
+                    />
+                    <figcaption>Current witness</figcaption>
+                  </figure>
+                )}
+                <div className="current-beat-copy">
+                  <div className="speaker-line">
+                    <span>{displaySpeaker(beat.speakerId, profile)}</span>
+                    <small>{String(beatIndex + 1).padStart(2, "0")} / {String(scene.beats.length).padStart(2, "0")}</small>
                   </div>
-                  <button className="continue-action" onClick={onContinue} aria-keyshortcuts="ArrowRight">
-                    Continue dialogue <span aria-hidden="true">-&gt;</span>
-                  </button>
+                  <p>{beat.text}</p>
+                  <div className="beat-actions">
+                    <div className="voice-actions" role="group" aria-label="Voice line playback">
+                      <button type="button" onClick={onReplayVoice}>Replay voice line</button>
+                      <button type="button" onClick={onPauseVoice}>Pause voice line</button>
+                    </div>
+                    <button className="continue-action" onClick={onContinue} aria-keyshortcuts="ArrowRight">
+                      Continue dialogue <span aria-hidden="true">-&gt;</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : encounterDefinition ? (
@@ -887,11 +934,13 @@ function StoryScreen({
                 onCommand={onEncounterCommand}
               />
             ) : scene.ending ? (
-              <div className="ending-record" role="status">
-                <span>FINAL RECORD</span>
-                <strong>{scene.ending.replaceAll("-", " ")}</strong>
-                <p>This version of the Convergence has entered the archive.</p>
-              </div>
+              <EndingRecord
+                recap={buildEndingRecap(scene.ending, profile, state)}
+                onOpenDossier={onOpenDossier}
+                onRestart={onBeginNewAnchor}
+                onOpenSaveManager={onOpenSaveManager}
+                onReturnToTitle={onReturnToTitle}
+              />
             ) : (
               <div className="choice-section">
                 <div className="choice-heading">
@@ -912,6 +961,29 @@ function StoryScreen({
                   </div>
                 ) : (
                   <p className="no-choices" role="status">No route in the current record is available.</p>
+                )}
+                {scene.id === "finale.last-pattern" && (
+                  <aside className="finale-eligibility" aria-labelledby="finale-eligibility-title">
+                    <div>
+                      <span>Terminal pattern index</span>
+                      <h2 id="finale-eligibility-title">Ending eligibility</h2>
+                    </div>
+                    <ol>
+                      {dossier.finaleEligibility.map((finale) => (
+                        <li key={finale.id} data-unlocked={finale.unlocked}>
+                          <strong>{finale.name}</strong>
+                          <span>{finale.unlocked ? "Unlocked" : "Locked"}</span>
+                          {!finale.unlocked && (
+                            <ul>
+                              {finale.unmetRequirements.map((requirement) => (
+                                <li key={requirement}>{requirement}</li>
+                              ))}
+                            </ul>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  </aside>
                 )}
               </div>
             )}
@@ -1145,6 +1217,8 @@ export function App({
   const [saveOpener, setSaveOpener] = useState<HTMLElement | null>(null);
   const [pendingImport, setPendingImport] = useState<GameSession | null>(null);
   const [saveNotice, setSaveNotice] = useState("");
+  const [dossierOpen, setDossierOpen] = useState(false);
+  const [dossierOpener, setDossierOpener] = useState<HTMLElement | null>(null);
   const [playtimeMs, setPlaytimeMs] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -1360,6 +1434,11 @@ export function App({
     setSaveManagerOpen(true);
   }
 
+  function openDossier(): void {
+    setDossierOpener(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    setDossierOpen(true);
+  }
+
   function saveToSlot(slot: 1 | 2 | 3): void {
     const session = checkpoint();
     if (!store || !session) {
@@ -1436,6 +1515,7 @@ export function App({
     setCheckNotice(null);
     setEncounterNotice("");
     setPlaytimeMs(0);
+    setDossierOpen(false);
     try {
       setAutosave(store?.loadAutosave() ?? null);
     } catch {
@@ -1443,13 +1523,32 @@ export function App({
     }
   }
 
-  function withSaveManager(content: ReactNode): ReactNode {
+
+  function beginNewAnchor(): void {
+    audio.stop();
+    setSelectedOrigin(null);
+    setSelectedRole(null);
+    setName("");
+    setPronouns("");
+    setProfile(null);
+    setGameState(null);
+    setBeatIndex(0);
+    setCheckNotice(null);
+    setEncounterNotice("");
+    setPlaytimeMs(0);
+    setDossierOpen(false);
+    setScreen("origin");
+    void audio.playSfx("ui-confirm");
+  }
+
+  function withOverlays(content: ReactNode): ReactNode {
+    const overlayOpen = saveManagerOpen || dossierOpen;
     return (
       <>
         <div
           className="app-content"
-          inert={saveManagerOpen || undefined}
-          aria-hidden={saveManagerOpen || undefined}
+          inert={overlayOpen || undefined}
+          aria-hidden={overlayOpen || undefined}
         >
           {content}
         </div>
@@ -1473,12 +1572,19 @@ export function App({
             onCancelImport={() => setPendingImport(null)}
           />
         )}
+        {dossierOpen && profile && gameState && (
+          <DossierOverlay
+            dossier={buildDossier(profile, gameState)}
+            returnFocusTo={dossierOpener}
+            onClose={() => setDossierOpen(false)}
+          />
+        )}
       </>
     );
   }
 
   if (screen === "title") {
-    return withSaveManager(
+    return withOverlays(
       <TitleScreen
         headingRef={headingRef}
         autosave={autosave}
@@ -1494,7 +1600,7 @@ export function App({
   }
 
   if (screen === "origin") {
-    return withSaveManager(
+    return withOverlays(
       <OriginScreen
         headingRef={headingRef}
         selectedOrigin={selectedOrigin}
@@ -1514,7 +1620,7 @@ export function App({
   }
 
   if (screen === "identity" && selectedOrigin) {
-    return withSaveManager(
+    return withOverlays(
       <IdentityScreen
         headingRef={headingRef}
         selectedOrigin={selectedOrigin}
@@ -1534,7 +1640,7 @@ export function App({
   }
 
   if (screen === "story" && profile && gameState) {
-    return withSaveManager(
+    return withOverlays(
       <StoryScreen
         headingRef={headingRef}
         profile={profile}
@@ -1553,6 +1659,7 @@ export function App({
         onReplayVoice={() => { void audio.replay(); }}
         onPauseVoice={() => audio.pause()}
         onOpenSaveManager={openSaveManager}
+        onOpenDossier={openDossier}
         onBeginEncounter={beginEncounter}
         onEncounterCommand={runEncounterCommand}
         onContinue={() => {
@@ -1567,12 +1674,13 @@ export function App({
           }
         }}
         onChoose={makeChoice}
+        onBeginNewAnchor={beginNewAnchor}
         onReturnToTitle={returnToTitle}
       />
     );
   }
 
-  return withSaveManager(
+  return withOverlays(
     <main className="record-error">
       <h1 ref={headingRef} tabIndex={-1}>Incomplete intake record</h1>
       <button onClick={returnToTitle}>Return to title</button>
