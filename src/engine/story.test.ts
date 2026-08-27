@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Choice, Condition, Scene } from "../content/schema";
-import { availableChoices, choose, conditionMet } from "./story";
+import type { Beat, Choice, Condition, Scene } from "../content/schema";
+import { availableChoices, choose, conditionMet, resolveBeat, resolveSceneBeats } from "./story";
 import { createInitialState } from "./state";
 
 const scene: Scene = {
@@ -54,6 +54,9 @@ describe("conditionMet", () => {
       promises: ["promise.return"],
       reputation: { "faction.march": 2 },
       loyalty: { "character.nettle": 3 },
+      vitality: 1,
+      tags: ["tag.vanguard"],
+      encounterOutcomes: { "encounter.glass.hunter": "victory-resolve" as const },
     };
     const conditions: Condition[] = [
       { type: "flag", flagId: "flag.gate-open", value: true },
@@ -64,6 +67,10 @@ describe("conditionMet", () => {
       { type: "strain-at-most", value: 5 },
       { type: "reputation-at-least", factionId: "faction.march", value: 2 },
       { type: "loyalty-at-least", characterId: "character.nettle", value: 3 },
+      { type: "tag", tagId: "tag.vanguard" },
+      { type: "vitality-at-least", value: 1 },
+      { type: "vitality-at-most", value: 1 },
+      { type: "encounter-outcome", encounterId: "encounter.glass.hunter", outcome: "victory-resolve" },
     ];
 
     expect(conditions.every((condition) => conditionMet(condition, prepared))).toBe(true);
@@ -73,6 +80,65 @@ describe("conditionMet", () => {
         prepared,
       ),
     ).toBe(false);
+  });
+});
+
+describe("resolveBeat", () => {
+  const beat: Beat = {
+    id: "beat.return.001",
+    speakerId: "narrator",
+    text: "The record remains quiet.",
+    audioId: "audio.return.001",
+    variants: [
+      {
+        id: "variant.return.001.high-strain",
+        speakerId: "character.nettle",
+        text: "You are becoming one of the lives hidden behind the answer.",
+        audioId: "audio.return.001.high-strain",
+        conditions: [{ type: "strain-at-least", value: 6 }],
+      },
+      {
+        id: "variant.return.001.wounded",
+        speakerId: "character.caldrin",
+        text: "You are hurt. Let someone else hold the line.",
+        audioId: "audio.return.001.wounded",
+        conditions: [{ type: "vitality-at-most", value: 1 }],
+      },
+    ],
+  };
+
+  it("uses the base realization when no variant matches", () => {
+    expect(resolveBeat(beat, state())).toMatchObject({
+      id: "beat.return.001",
+      variantId: null,
+      speakerId: "narrator",
+      text: "The record remains quiet.",
+      audioId: "audio.return.001",
+    });
+  });
+
+  it("selects the first matching variant while retaining the stable slot ID", () => {
+    const resolved = resolveBeat(beat, { ...state(), strain: 7, vitality: 1 });
+
+    expect(resolved).toMatchObject({
+      id: "beat.return.001",
+      variantId: "variant.return.001.high-strain",
+      speakerId: "character.nettle",
+      audioId: "audio.return.001.high-strain",
+    });
+  });
+
+  it("resolves one realization per scene slot without mutating content", () => {
+    const beats = [beat, { id: "beat.return.002", speakerId: "narrator", text: "Continue.", audioId: "audio.return.002" }] satisfies Beat[];
+    const original = structuredClone(beats);
+    const reactiveScene = { ...scene, beats };
+
+    const resolved = resolveSceneBeats(reactiveScene, { ...state(), vitality: 1 });
+
+    expect(resolved).toHaveLength(2);
+    expect(resolved.map((item) => item.id)).toEqual(["beat.return.001", "beat.return.002"]);
+    expect(resolved[0]?.variantId).toBe("variant.return.001.wounded");
+    expect(beats).toEqual(original);
   });
 });
 

@@ -26,6 +26,10 @@ const audioAssets = [
   ...Array.from({ length: 6 }, (_, index) => `audio.region.glass.hunter.${String(index + 1).padStart(3, "0")}`),
   ...Array.from({ length: 6 }, (_, index) => `audio.region.glass.reckoning.${String(index + 1).padStart(3, "0")}`),
   ...Array.from({ length: 6 }, (_, index) => `audio.region.glass.return.${String(index + 1).padStart(3, "0")}`),
+  "audio.region.glass.return.004.hunter-defeat",
+  "audio.region.glass.return.004.compact",
+  "audio.region.glass.return.004.returned",
+  "audio.region.glass.return.004.high-nettle-trust",
 ];
 
 export const glassOrchardFragment: ContentFragment = {
@@ -622,6 +626,38 @@ export const glassOrchardFragment: ContentFragment = {
           speakerId: "character.nettle",
           text: "Nell was the child they chose. Nettle is the person who escaped. Both are true, but only one is my name now.",
           audioId: "audio.region.glass.return.004",
+          variants: [
+            {
+              id: "variant.region.glass.return.004.hunter-defeat",
+              speakerId: "character.nettle",
+              text: "The Huntsman dragged Nell's name through every shard and still left me breathing. I came home defeated, but I came home as Nettle.",
+              audioId: "audio.region.glass.return.004.hunter-defeat",
+              conditions: [
+                { type: "encounter-outcome", encounterId: "encounter.glass.hunter", outcome: "defeated" },
+              ],
+            },
+            {
+              id: "variant.region.glass.return.004.high-nettle-trust",
+              speakerId: "character.nettle",
+              text: "You never asked Nell to come back for them. You stood beside Nettle until I could choose my own name without whispering it.",
+              audioId: "audio.region.glass.return.004.high-nettle-trust",
+              conditions: [{ type: "loyalty-at-least", characterId: "character.nettle", value: 2 }],
+            },
+            {
+              id: "variant.region.glass.return.004.compact",
+              speakerId: "character.nettle",
+              text: "Every household signed the compact in its own hand. Nell will never be their price again, and Nettle is nobody's collateral.",
+              audioId: "audio.region.glass.return.004.compact",
+              conditions: [{ type: "flag", flagId: "flag.glass-orchard-compact", value: true }],
+            },
+            {
+              id: "variant.region.glass.return.004.returned",
+              speakerId: "character.nettle",
+              text: "They returned every glass tree before asking what I would keep. Nell was the orchard's payment; Nettle owes it nothing.",
+              audioId: "audio.region.glass.return.004.returned",
+              conditions: [{ type: "flag", flagId: "flag.glass-orchard-returned", value: true }],
+            },
+          ],
         },
         {
           id: "beat.region.glass.return.005",

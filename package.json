@@ -20,6 +20,10 @@
     "assets:voices:stt-audit": "python tools/audio/audit-voice-transcripts.py",
     "assets:sfx": "python tools/audio/generate-sfx.py",
     "assets:sfx:audit": "python tools/audio/generate-sfx.py --check",
+    "assets:intro": "pwsh -NoProfile -File tools/video/build-intro-pilot.ps1",
+    "assets:intro:audit": "node tools/video/audit-intro-pilot.mjs",
+    "assets:interludes": "pwsh -NoProfile -File tools/video/build-interlude-cutscenes.ps1",
+    "assets:interludes:audit": "node tools/video/audit-interlude-cutscenes.mjs",
     "assets:audio:audit": "npm run assets:voices:audit && npm run assets:sfx:audit",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build"
   },

@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { fullContent } from "../content/full-content";
+import { authoredBeatRealizations } from "../content/beats";
 import { voiceCast } from "./voice-cast";
 
 describe("voiceCast", () => {
-  const beats = fullContent.scenes.flatMap((scene) => scene.beats);
-  const speakingIds = [...new Set(beats.map((beat) => beat.speakerId))];
+  const realizations = fullContent.scenes.flatMap((scene) =>
+    scene.beats.flatMap(authoredBeatRealizations),
+  );
+  const speakingIds = [...new Set(realizations.map((beat) => beat.speakerId))];
 
   it("assigns an Aura-2 voice to every speaking role", () => {
     expect(Object.keys(voiceCast).sort()).toEqual(speakingIds.sort());

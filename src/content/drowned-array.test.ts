@@ -32,6 +32,32 @@ describe("drownedArrayFragment", () => {
     expect(new Set(beats.map((beat) => beat.audioId)).size).toBe(beats.length);
   });
 
+  it("prioritizes five complete Iona return variants and declares their audio", () => {
+    const returnBeat = drownedArrayFragment.scenes
+      .find((scene) => scene.id === "region.drowned.return")
+      ?.beats.find((beat) => beat.id === "beat.drowned.return.005");
+    const variants = returnBeat?.variants ?? [];
+
+    expect(returnBeat).toMatchObject({
+      speakerId: "character.iona-7",
+      text: "I remember why they forbade me. I also remember surviving them.",
+      audioId: "audio.drowned.return.005",
+    });
+    expect(variants).toHaveLength(5);
+    expect(variants.map((variant) => variant.conditions[0])).toEqual([
+      { type: "encounter-outcome", encounterId: "encounter.drowned.witness-vault", outcome: "defeated" },
+      { type: "loyalty-at-least", characterId: "character.iona-7", value: 2 },
+      { type: "flag", flagId: "flag.iona-controls-memory", value: true },
+      { type: "flag", flagId: "flag.synthetic-self-naming", value: true },
+      { type: "flag", flagId: "flag.synthetic-personhood-recognized", value: true },
+    ]);
+    expect(variants.every((variant) =>
+      variant.speakerId === "character.iona-7"
+      && variant.text.length > 0
+      && drownedArrayFragment.audioAssets.includes(variant.audioId)
+    )).toBe(true);
+  });
+
   it("uses distinct Aura-2 English voices for every regional character", () => {
     expect(drownedArrayFragment.characters.map((character) => character.voiceModel)).toEqual([
       "aura-2-harmonia-en",

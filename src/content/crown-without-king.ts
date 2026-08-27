@@ -19,13 +19,20 @@ const imageAssets = [
 ];
 
 const beatCounts = [7, 7, 7, 7, 7, 7, 7, 7] as const;
-const audioAssets = beatCounts.flatMap((count, sceneIndex) =>
-  Array.from(
-    { length: count },
-    (_, beatIndex) =>
-      `audio.region.crown.${sceneIds[sceneIndex]}.${String(beatIndex + 1).padStart(3, "0")}`,
+const audioAssets = [
+  ...beatCounts.flatMap((count, sceneIndex) =>
+    Array.from(
+      { length: count },
+      (_, beatIndex) =>
+        `audio.region.crown.${sceneIds[sceneIndex]}.${String(beatIndex + 1).padStart(3, "0")}`,
+    ),
   ),
-);
+  "audio.region.crown.return.005.culpable-testimony",
+  "audio.region.crown.return.005.absolved",
+  "audio.region.crown.return.005.oath-ruler",
+  "audio.region.crown.return.005.observed-ruler",
+  "audio.region.crown.return.005.trusted",
+];
 
 export const crownWithoutKingFragment: ContentFragment = {
   encounters: [],
@@ -696,6 +703,52 @@ export const crownWithoutKingFragment: ContentFragment = {
           speakerId: "character.caldrin",
           text: "I came home wanting my old loyalty back. I leave knowing loyalty must answer for what it permits.",
           audioId: "audio.region.crown.return.005",
+          variants: [
+            {
+              id: "variant.region.crown.return.005.culpable-testimony",
+              speakerId: "character.caldrin",
+              text: "I will testify to what I did and what my loyalty excused. Accountability must be public, or it is only another private oath.",
+              audioId: "audio.region.crown.return.005.culpable-testimony",
+              conditions: [
+                { type: "flag", flagId: "flag.caldrin-culpable", value: true },
+                { type: "promise", promiseId: "promise.caldrin-testify" },
+              ],
+            },
+            {
+              id: "variant.region.crown.return.005.absolved",
+              speakerId: "character.caldrin",
+              text: "You gave me mercy without pretending I was blameless. I will make that mercy worthy of the trust behind it.",
+              audioId: "audio.region.crown.return.005.absolved",
+              conditions: [{ type: "flag", flagId: "flag.caldrin-absolved", value: true }],
+            },
+            {
+              id: "variant.region.crown.return.005.trusted",
+              speakerId: "character.caldrin",
+              text: "You trusted me before I knew how to deserve it. I will answer that trust by never letting loyalty silence my judgment again.",
+              audioId: "audio.region.crown.return.005.trusted",
+              conditions: [
+                { type: "loyalty-at-least", characterId: "character.caldrin", value: 2 },
+              ],
+            },
+            {
+              id: "variant.region.crown.return.005.oath-ruler",
+              speakerId: "character.caldrin",
+              text: "Elowen is ruler by oath, but an oath earns trust only while she answers to the people who swore it.",
+              audioId: "audio.region.crown.return.005.oath-ruler",
+              conditions: [
+                { type: "flag", flagId: "flag.region.crown-oath-ruler", value: true },
+              ],
+            },
+            {
+              id: "variant.region.crown.return.005.observed-ruler",
+              speakerId: "character.caldrin",
+              text: "Cassian is ruler by observation. Let every record test him, because trust that cannot question power is surrender.",
+              audioId: "audio.region.crown.return.005.observed-ruler",
+              conditions: [
+                { type: "flag", flagId: "flag.region.crown-observed-ruler", value: true },
+              ],
+            },
+          ],
         },
         {
           id: "beat.region.crown.return.006",

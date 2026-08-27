@@ -2,7 +2,7 @@
 
 ## Scope
 
-All 260 narrator and NPC lines are pre-rendered. Player choices are text-only. Every named speaking character has a stable Deepgram Aura-2 model. Meaningful sounds also have visible or textual feedback.
+All authored narrator and NPC realizations are pre-rendered, including conditional reactions. Player choices are text-only. Every named speaking character has a stable Deepgram Aura-2 model. Meaningful sounds also have visible or textual feedback.
 
 ## Production Cast
 
@@ -52,7 +52,7 @@ Deepgram creates speech. FFmpeg/local periodic synthesis creates 18 non-speech c
 
 ## Verification
 
-- `npm run assets:voices:audit` validates all 260 hashes, files, codecs, rates, channels, durations, sizes, and loudness bounds.
-- `npm run assets:voices:stt-audit` sends representative clips from every role and high-risk names through Nova-3. The term-aware production audit passed 37 of 37 samples.
+- `npm run assets:voices:audit` validates every cataloged realization's hash, file, codec, rate, channels, duration, size, and loudness bounds.
+- `npm run assets:voices:stt-audit` sends representative clips from every role and high-risk names through Nova-3. The current term-aware production audit passed 50 of 50 samples.
 - `npm run assets:sfx:audit` validates all 24 locally generated cues.
 - `npm run assets:audio:audit` runs the offline voice and sound-library checks together.

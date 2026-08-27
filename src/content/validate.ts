@@ -1,4 +1,5 @@
-import type { GameContent } from "./schema";
+import { authoredBeatRealizations } from "./beats";
+import type { Condition, GameContent } from "./schema";
 
 export interface ContentIssue {
   code: string;
@@ -28,6 +29,9 @@ export function validateContent(content: GameContent): ContentIssue[] {
   const characters = new Set(content.characters.map((character) => character.id));
   const scenes = new Map(content.scenes.map((scene) => [scene.id, scene]));
   const encounters = new Map(content.encounters.map((encounter) => [encounter.id, encounter]));
+  const realizations = content.scenes.flatMap((scene) =>
+    scene.beats.flatMap((beat) => authoredBeatRealizations(beat)),
+  );
 
   issues.push(
     ...duplicateIssues("worlds", content.worlds.map((world) => world.id)),
@@ -36,7 +40,34 @@ export function validateContent(content: GameContent): ContentIssue[] {
     ...duplicateIssues("encounters", content.encounters.map((encounter) => encounter.id)),
     ...duplicateIssues("imageAssets", content.imageAssets),
     ...duplicateIssues("audioAssets", content.audioAssets),
+    ...duplicateIssues("beatRealizations", realizations.map((realization) => realization.realizationId)),
   );
+
+  const audioUses = new Map<string, string[]>();
+  for (const realization of realizations) {
+    if (!realization.audioId) continue;
+    const uses = audioUses.get(realization.audioId) ?? [];
+    uses.push(realization.realizationId);
+    audioUses.set(realization.audioId, uses);
+  }
+  for (const [audioId, uses] of audioUses) {
+    if (uses.length < 2) continue;
+    issues.push({
+      code: "duplicate-audio-use",
+      path: `audioUses.${audioId}`,
+      message: `Voice clip ${audioId} is used by multiple beat realizations: ${uses.join(", ")}.`,
+    });
+  }
+
+  function validateCondition(condition: Condition, path: string): void {
+    if (condition.type === "encounter-outcome" && !encounters.has(condition.encounterId)) {
+      issues.push({
+        code: "missing-condition-encounter",
+        path: `${path}.${condition.encounterId}`,
+        message: `Condition references missing encounter ${condition.encounterId}.`,
+      });
+    }
+  }
 
   for (const world of content.worlds) {
     if (!imageAssets.has(world.imageId)) {
@@ -58,11 +89,19 @@ export function validateContent(content: GameContent): ContentIssue[] {
       }
     }
     for (const beat of scene.beats) {
-      if (beat.speakerId !== "narrator" && !characters.has(beat.speakerId)) {
-        issues.push({ code: "missing-speaker", path: `scenes.${scene.id}.beats.${beat.id}.speakerId`, message: `Beat ${beat.id} references missing speaker ${beat.speakerId}.` });
+      for (const realization of authoredBeatRealizations(beat)) {
+        const path = `scenes.${scene.id}.beats.${beat.id}.${realization.realizationId}`;
+        if (realization.speakerId !== "narrator" && !characters.has(realization.speakerId)) {
+          issues.push({ code: "missing-speaker", path: `${path}.speakerId`, message: `Beat realization ${realization.realizationId} references missing speaker ${realization.speakerId}.` });
+        }
+        if (!realization.audioId || !audioAssets.has(realization.audioId)) {
+          issues.push({ code: "missing-audio", path: `${path}.audioId`, message: `Beat realization ${realization.realizationId} does not reference an available voice clip.` });
+        }
       }
-      if (!beat.audioId || !audioAssets.has(beat.audioId)) {
-        issues.push({ code: "missing-audio", path: `scenes.${scene.id}.beats.${beat.id}.audioId`, message: `Beat ${beat.id} does not reference an available voice clip.` });
+      for (const variant of beat.variants ?? []) {
+        variant.conditions.forEach((condition, index) =>
+          validateCondition(condition, `scenes.${scene.id}.beats.${beat.id}.${variant.id}.conditions.${index}`),
+        );
       }
     }
     if (scene.ending && scene.choices.length > 0) {
@@ -82,6 +121,9 @@ export function validateContent(content: GameContent): ContentIssue[] {
       if (!scenes.has(choice.to)) {
         issues.push({ code: "missing-destination", path: `scenes.${scene.id}.choices.${choice.id}.to`, message: `Choice ${choice.id} references missing scene ${choice.to}.` });
       }
+      choice.conditions.forEach((condition, index) =>
+        validateCondition(condition, `scenes.${scene.id}.choices.${choice.id}.conditions.${index}`),
+      );
     }
   }
 

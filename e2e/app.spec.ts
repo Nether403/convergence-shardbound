@@ -39,7 +39,15 @@ async function beginRecord(page: Page) {
 
 async function revealChoices(page: Page) {
   const continueButton = page.getByRole("button", { name: "Continue dialogue" });
-  while (await continueButton.count()) await continueButton.click();
+  while (await continueButton.count()) {
+    const currentText = await page.locator(".current-beat-copy > p").textContent();
+    await continueButton.click();
+    await expect.poll(async () =>
+      await continueButton.count()
+        ? await page.locator(".current-beat-copy > p").textContent()
+        : null
+    ).not.toBe(currentText);
+  }
 }
 
 async function resolveEncounterIfPresent(page: Page) {
@@ -63,6 +71,89 @@ test("title opens the four-world origin atlas", async ({ page }) => {
   await expect(page.getByRole("button", { name: /The Briarwild/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Hollow Nocturne/ })).toBeVisible();
 
+});
+
+test("opening signal streams the hybrid cinematic and enters the atlas", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    if (localStorage.getItem("shardbound.intro-test.second-profile")) return;
+    localStorage.setItem("shardbound.audio.v1", JSON.stringify({
+      voiceEnabled: false,
+      autoplay: true,
+      sfxEnabled: true,
+      voiceVolume: 0.85,
+      sfxVolume: 0.1,
+      ambienceVolume: 0.9,
+    }));
+  });
+  await page.goto("/");
+  const opener = page.getByRole("button", { name: "Watch opening signal" });
+  await opener.click();
+
+  await expect(page.getByRole("dialog", { name: "The Falling Dragon" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Close opening signal" })).toBeFocused();
+  const video = page.getByLabel("The Falling Dragon cinematic");
+  await expect(video).toHaveAttribute("src", "/assets/video/shardbound-intro-pilot-hybrid.mp4");
+  expect(await video.evaluate((element: HTMLVideoElement) => ({
+    autoplay: element.autoplay,
+    muted: element.muted,
+  }))).toEqual({ autoplay: false, muted: true });
+  expect(await page.locator("audio").evaluateAll((elements) => elements.map((element) => ({
+    source: (element as HTMLAudioElement).src.split("/").at(-1),
+    volume: (element as HTMLAudioElement).volume,
+  })))).toEqual([
+    { source: "shardbound-intro-pilot-voices.m4a", volume: 0 },
+    { source: "shardbound-intro-pilot-effects.m4a", volume: 0.1 },
+    { source: "shardbound-intro-pilot-ambience.m4a", volume: 0.9 },
+  ]);
+  const response = await page.request.get("/assets/video/shardbound-intro-pilot-hybrid.mp4", {
+    headers: { Range: "bytes=0-1023" },
+  });
+  expect(response.status()).toBe(206);
+  expect(response.headers()["content-type"]).toContain("video/mp4");
+  expect(response.headers()["content-range"]).toMatch(/^bytes 0-1023\/\d+$/);
+  expect((await response.body()).byteLength).toBe(1024);
+  const captions = await page.request.get("/assets/video/shardbound-intro-pilot.en.vtt");
+  expect(captions.ok()).toBe(true);
+  expect(await captions.text()).toContain("Its distress call is nine centuries early.");
+
+  await page.addScriptTag({ content: axe.source });
+  const accessibility = await page.evaluate(async () => {
+    const runtime = (globalThis as typeof globalThis & {
+      axe: { run(): Promise<{ violations: unknown[] }> };
+    }).axe;
+    return runtime.run();
+  });
+  expect(accessibility.violations).toEqual([]);
+
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+  await page.evaluate(() => {
+    localStorage.setItem("shardbound.intro-test.second-profile", "true");
+    localStorage.setItem("shardbound.audio.v1", JSON.stringify({
+      voiceEnabled: true,
+      autoplay: true,
+      sfxEnabled: false,
+      voiceVolume: 0.85,
+      sfxVolume: 0.65,
+      ambienceVolume: 0.35,
+    }));
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.reload();
+  const reopened = page.getByRole("button", { name: "Watch opening signal" });
+  await reopened.click();
+  const replayingVideo = page.getByLabel("The Falling Dragon cinematic");
+  await replayingVideo.evaluate(async (element: HTMLVideoElement) => element.play());
+  await expect.poll(() => replayingVideo.evaluate((element: HTMLVideoElement) => element.paused)).toBe(false);
+  expect(await page.locator("audio").evaluateAll((elements) => elements.map((element) => (element as HTMLAudioElement).volume))).toEqual([0.85, 0, 0]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => replayingVideo.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);
+  await page.getByRole("button", { name: "Close opening signal" }).click();
+  await expect(reopened).toBeFocused();
+  await opener.click();
+  await page.getByRole("button", { name: "Begin the journey" }).click();
+  await expect(page.getByRole("heading", { name: "Choose your origin" })).toBeVisible();
 });
 
 test("identity and role setup opens the illustrated first scene", async ({ page }) => {
@@ -101,6 +192,110 @@ test("portraits and the living dossier expose the current record accessibly", as
   expect(accessibility.violations).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(opener).toBeFocused();
+});
+
+test("conditional dialogue reacts to persisted history and survives reload", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Manage saves" }).click();
+  const imported = createSession({
+    profile: {
+      name: "Signal Anchor",
+      pronouns: "they / them",
+      originId: "helix",
+      roleId: "witness",
+    },
+    state: {
+      ...createInitialState({
+        currentSceneId: "prologue.other-anchor",
+        seed: 29,
+        attributes: { force: 1, finesse: 1, insight: 4, spirit: 1 },
+        tags: ["tag.helix-trained", "tag.signal-reader", "tag.archive-reader"],
+      }),
+      encounterOutcomes: {
+        "encounter.prologue.burning-furrow": "victory-resolve",
+      },
+    },
+    screen: "story",
+    beatIndex: 0,
+    playtimeMs: 25_000,
+  });
+  await page.getByLabel("Import save file").setInputFiles({
+    name: "reactive-anchor.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(serializeSession(imported)),
+  });
+  await page.getByRole("button", { name: "Confirm import" }).click();
+
+  await expect(page.getByText(/Signal-reader, that spindle was waiting/)).toBeVisible();
+  await expect(page.getByText("Iona-7", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Iona-7 portrait" })).toBeVisible();
+  await expect(page.getByText("01 / 04")).toBeVisible();
+  const reactionVoice = await page.request.get(
+    "/assets/audio/voices/audio.prologue.other-anchor.001.reaction-resolve-signal-reader.ogg",
+  );
+  expect(reactionVoice.ok()).toBe(true);
+  expect(reactionVoice.headers()["content-type"]).toContain("audio/ogg");
+
+  await page.reload();
+  await page.getByRole("button", { name: /Continue Signal Anchor/ }).click();
+  await expect(page.getByText(/Signal-reader, that spindle was waiting/)).toBeVisible();
+});
+
+test("companion interludes expose their matching captioned cutscenes", async ({ page }) => {
+  const records = [
+    { sceneId: "hub.interlude-nettle", slug: "nettle-debtless-seed", title: "A Gift With No Teeth" },
+    { sceneId: "hub.interlude-iona-7", slug: "iona-unarchived-minute", title: "The Unarchived Minute" },
+    { sceneId: "hub.interlude-caldrin", slug: "caldrin-open-oath", title: "The Oath Left Open" },
+  ];
+  await page.goto("/");
+
+  for (const [index, record] of records.entries()) {
+    if (index > 0) await page.getByRole("button", { name: "Open save manager" }).click();
+    else await page.getByRole("button", { name: "Manage saves" }).click();
+    const imported = createSession({
+      profile: { name: "Nexus Anchor", pronouns: "they / them", originId: "briar", roleId: "mediator" },
+      state: createInitialState({
+        currentSceneId: record.sceneId,
+        seed: 91 + index,
+        attributes: { force: 1, finesse: 2, insight: 1, spirit: 3 },
+        tags: ["tag.briarwise", "tag.commanding"],
+      }),
+      screen: "story",
+      beatIndex: 0,
+      playtimeMs: 60_000,
+    });
+    await page.getByLabel("Import save file").setInputFiles({
+      name: `${record.slug}.json`,
+      mimeType: "application/json",
+      buffer: Buffer.from(serializeSession(imported)),
+    });
+    await page.getByRole("button", { name: "Confirm import" }).click();
+    await page.getByRole("button", { name: new RegExp(`Watch ${record.title}`) }).click();
+    await expect(page.getByRole("dialog", { name: record.title })).toBeVisible();
+    await expect(page.getByLabel(`${record.title} cinematic`)).toHaveAttribute(
+      "src",
+      `/assets/video/interludes/${record.slug}-hybrid.mp4`,
+    );
+    const range = await page.request.get(`/assets/video/interludes/${record.slug}-hybrid.mp4`, {
+      headers: { Range: "bytes=0-1023" },
+    });
+    expect(range.status()).toBe(206);
+    expect((await range.body()).byteLength).toBe(1024);
+    const localFallback = await page.request.get(`/assets/video/interludes/${record.slug}-local.mp4`, {
+      headers: { Range: "bytes=0-1023" },
+    });
+    expect(localFallback.status()).toBe(206);
+    expect((await localFallback.body()).byteLength).toBe(1024);
+    const poster = await page.request.get(`/assets/video/interludes/${record.slug}-poster.webp`);
+    expect(poster.ok()).toBe(true);
+    expect(poster.headers()["content-type"]).toContain("image/webp");
+    for (const asset of ["voices.m4a", "effects.m4a", "ambience.m4a"]) {
+      expect((await page.request.get(`/assets/video/interludes/${record.slug}-${asset}`)).ok()).toBe(true);
+    }
+    expect((await page.request.get(`/assets/video/interludes/${record.slug}.en.vtt`)).ok()).toBe(true);
+    await page.getByRole("button", { name: "Return to the record" }).click();
+    await expect(page.getByRole("heading", { name: record.title })).toBeVisible();
+  }
 });
 
 test("a completed journey renders its personalized final record and replay actions", async ({ page }) => {
@@ -308,7 +503,7 @@ test("the full prologue reaches the Stillpoint", async ({ page }) => {
   await page.goto("/");
   await beginRecord(page);
 
-  for (let sceneCount = 0; sceneCount < 8; sceneCount += 1) {
+  for (let sceneCount = 0; sceneCount < 12; sceneCount += 1) {
     if (await page.getByRole("heading", { name: "The Stillpoint" }).count()) break;
 
     await revealChoices(page);

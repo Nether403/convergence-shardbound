@@ -1,9 +1,11 @@
 import type { GameContent } from "../content/schema";
+import { authoredBeatRealizations } from "../content/beats";
 import type { VoiceCasting } from "./voice-cast";
 
 export interface VoiceJob {
   audioId: string;
   beatId: string;
+  variantId: string | null;
   sceneId: string;
   speakerId: string;
   speakerName: string;
@@ -39,22 +41,25 @@ export function buildVoiceCatalog(
 
   for (const scene of content.scenes) {
     for (const beat of scene.beats) {
-      if (!beat.audioId) throw new Error(`Beat ${beat.id} has no audio ID.`);
-      const casting = cast[beat.speakerId];
-      if (!casting) throw new Error(`Speaker ${beat.speakerId} has no voice casting.`);
-      const spokenText = prepareSpokenText(beat.spokenText ?? beat.text);
+      for (const realization of authoredBeatRealizations(beat)) {
+        if (!realization.audioId) throw new Error(`Beat realization ${realization.realizationId} has no audio ID.`);
+        const casting = cast[realization.speakerId];
+        if (!casting) throw new Error(`Speaker ${realization.speakerId} has no voice casting.`);
+        const spokenText = prepareSpokenText(realization.spokenText ?? realization.text);
 
-      jobs.push({
-        audioId: beat.audioId,
-        beatId: beat.id,
-        sceneId: scene.id,
-        speakerId: beat.speakerId,
-        speakerName: casting.name,
-        model: casting.model,
-        displayText: beat.text,
-        spokenText,
-        outputFile: `public/assets/audio/voices/${beat.audioId}.ogg`,
-      });
+        jobs.push({
+          audioId: realization.audioId,
+          beatId: beat.id,
+          variantId: realization.variantId,
+          sceneId: scene.id,
+          speakerId: realization.speakerId,
+          speakerName: casting.name,
+          model: casting.model,
+          displayText: realization.text,
+          spokenText,
+          outputFile: `public/assets/audio/voices/${realization.audioId}.ogg`,
+        });
+      }
     }
   }
 

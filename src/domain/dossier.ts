@@ -281,6 +281,21 @@ function requirementText(condition: Condition): string {
         ?? humanizeId(condition.characterId);
       return `Raise ${name}'s loyalty to at least ${condition.value}.`;
     }
+    case "tag":
+      return `Carry the ${humanizeId(condition.tagId)} trait.`;
+    case "vitality-at-least":
+      return `Keep Vitality at ${condition.value} or higher.`;
+    case "vitality-at-most":
+      return `Reach Vitality ${condition.value} or lower.`;
+    case "encounter-outcome": {
+      const encounter = fullContent.encounters.find((item) => item.id === condition.encounterId);
+      const outcome = condition.outcome === "victory-guard"
+        ? "a Guard victory"
+        : condition.outcome === "victory-resolve"
+          ? "a Resolve victory"
+          : "defeat";
+      return `Conclude ${encounter?.name ?? humanizeId(condition.encounterId)} through ${outcome}.`;
+    }
     case "reputation-at-least": {
       const name = FACTIONS.find((faction) => faction.id === condition.factionId)?.name
         ?? humanizeId(condition.factionId);

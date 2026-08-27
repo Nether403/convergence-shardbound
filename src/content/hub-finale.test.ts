@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { authoredBeatRealizations } from "./beats";
 import { hubFinaleFragment } from "./hub-finale";
+import type { Condition } from "./schema";
 
 describe("hubFinaleFragment", () => {
   const hubScenes = hubFinaleFragment.scenes.filter((scene) => scene.chapterId === "hub");
@@ -47,9 +49,108 @@ describe("hubFinaleFragment", () => {
         (scene) =>
           scene.beats.length >= 6 &&
           scene.beats.length <= 9 &&
-          scene.beats.every((beat) => beat.audioId && audio.has(beat.audioId)),
+          scene.beats.every((beat) =>
+            authoredBeatRealizations(beat).every(
+              (realization) => realization.audioId && audio.has(realization.audioId),
+            ),
+          ),
       ),
     ).toBe(true);
+  });
+
+  it("authors the ordered hub and finale reaction coverage", () => {
+    const beats = new Map(
+      hubFinaleFragment.scenes.flatMap((scene) => scene.beats.map((beat) => [beat.id, beat] as const)),
+    );
+    const conditionKey = (condition: Condition) => {
+      switch (condition.type) {
+        case "flag":
+          return `flag:${condition.flagId}:${condition.value}`;
+        case "knowledge":
+          return `knowledge:${condition.knowledgeId}`;
+        case "promise":
+          return `promise:${condition.promiseId}`;
+        case "strain-at-least":
+          return `strain-at-least:${condition.value}`;
+        case "loyalty-at-least":
+          return `loyalty-at-least:${condition.characterId}:${condition.value}`;
+        case "reputation-at-least":
+          return `reputation-at-least:${condition.factionId}:${condition.value}`;
+        case "encounter-outcome":
+          return `encounter-outcome:${condition.encounterId}:${condition.outcome}`;
+        default:
+          throw new Error(`Unexpected reaction condition: ${condition.type}`);
+      }
+    };
+    const interludeFlags = [
+      "flag:flag.nettle-shared-debtless-seed:true",
+      "flag:flag.iona-shared-erased-minute:true",
+      "flag:flag.caldrin-left-oath-open:true",
+    ];
+    const expected = new Map<string, string[]>([
+      ["beat.hub.interlude-nettle.005", [
+        "strain-at-least:6",
+        "flag:flag.glass-orchard-compact:true",
+        "flag:flag.glass-orchard-returned:true",
+      ]],
+      ["beat.hub.interlude-iona-7.005", [
+        "encounter-outcome:encounter.drowned.witness-vault:defeated",
+        "flag:flag.iona-controls-memory:true",
+        "flag:flag.synthetic-self-naming:true",
+      ]],
+      ["beat.hub.interlude-caldrin.005", [
+        "flag:flag.caldrin-culpable:true&promise:promise.caldrin-testify",
+        "flag:flag.caldrin-absolved:true",
+        "knowledge:knowledge.theron-ordered-first-shot",
+      ]],
+      ["beat.hub.quiet-ledger.003", [
+        "strain-at-least:9",
+        "encounter-outcome:encounter.glass.hunter:defeated",
+        "encounter-outcome:encounter.drowned.witness-vault:defeated",
+        "encounter-outcome:encounter.crown.siege:defeated",
+      ]],
+      ["beat.hub.quiet-ledger.004", [
+        "promise:promise.preserve-separation",
+        "promise:promise.seek-confluence",
+        "promise:promise.break-divine-control",
+        "promise:promise.refuse-erasure",
+      ]],
+      ["beat.finale.last-pattern.002", [
+        "knowledge:knowledge.loom-stores-unobserved-people",
+        "strain-at-least:9",
+      ]],
+      ["beat.finale.last-pattern.007", [
+        "encounter-outcome:encounter.prologue.burning-furrow:victory-resolve",
+        "encounter-outcome:encounter.prologue.burning-furrow:victory-guard",
+        "encounter-outcome:encounter.prologue.burning-furrow:defeated",
+      ]],
+      ["beat.finale.last-pattern.008", [
+        "knowledge:knowledge.glass-orchard-consent&knowledge:knowledge.drowned-array-memory&knowledge:knowledge.crown-shared-oath&loyalty-at-least:character.nettle:2&loyalty-at-least:character.iona-7:2&loyalty-at-least:character.caldrin:2&reputation-at-least:faction.independents:2",
+        "promise:promise.preserve-separation",
+        "promise:promise.seek-confluence",
+        "promise:promise.break-divine-control",
+        "promise:promise.refuse-erasure",
+      ]],
+      ["beat.finale.severance.005", [interludeFlags.join("&"), ...interludeFlags]],
+      ["beat.finale.confluence.006", [interludeFlags.join("&"), ...interludeFlags]],
+      ["beat.finale.crowned-engine.006", [interludeFlags.join("&"), ...interludeFlags]],
+      ["beat.finale.silence.006", [interludeFlags.join("&"), ...interludeFlags]],
+      ["beat.finale.living-weave.001", [interludeFlags.join("&"), "strain-at-least:9"]],
+    ]);
+
+    let variantCount = 0;
+    for (const [beatId, expectedConditions] of expected) {
+      const variants = beats.get(beatId)?.variants ?? [];
+      variantCount += variants.length;
+      expect(variants.map((variant) => variant.conditions.map(conditionKey).join("&"))).toEqual(expectedConditions);
+      expect(
+        variants.every(
+          (variant) => variant.id && variant.speakerId && variant.text.trim() && variant.audioId,
+        ),
+      ).toBe(true);
+    }
+
+    expect(variantCount).toBe(45);
   });
 
   it("returns every new hub scene to the existing Stillpoint with a state change", () => {

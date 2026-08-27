@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -28,6 +29,7 @@ TERM_REQUIREMENTS: dict[str, tuple[str, ...]] = {
         "ionus",
         "ayo na",
         "ione",
+        "eye oh na",
     ),
     "Lattice-Nine": ("lattice nine", "lattice 9"),
     "Echo-of-Ash": ("echo of ash",),
@@ -49,38 +51,61 @@ def normalize(value: str) -> str:
     return " ".join(re.sub(r"[^a-z0-9 ]+", " ", value.lower()).split())
 
 
+def contains_phrase(value: str, alternatives: tuple[str, ...]) -> bool:
+    normalized = f" {normalize(value)} "
+    return any(f" {normalize(alternative)} " in normalized for alternative in alternatives)
+
+
+def validate_term_matcher() -> None:
+    iona = TERM_REQUIREMENTS["Iona"]
+    if contains_phrase("the regional archive", iona) or contains_phrase("a pioneer", iona):
+        raise RuntimeError("Term matcher accepted a substring-only Iona false positive")
+    if not contains_phrase("Iona Seven", iona) or not contains_phrase("Eye oh na Seven", iona):
+        raise RuntimeError("Term matcher rejected a supported Iona pronunciation")
+
+
 def run_deepgram(executable: str, audio_path: Path) -> dict[str, Any]:
     environment = os.environ.copy()
     environment["PYTHONUTF8"] = "1"
     environment["PYTHONIOENCODING"] = "utf-8"
-    result = subprocess.run(
-        [
-            executable,
-            "-o",
-            "json",
-            "listen",
-            str(audio_path),
-            "--model",
-            "nova-3",
-            "--language",
-            "en-US",
-            "--non-interactive",
-        ],
-        check=False,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=180,
-        env=environment,
-        shell=False,
-    )
-    if result.returncode != 0:
-        raise RuntimeError((result.stderr or result.stdout or "Deepgram STT failed")[-1200:])
-    try:
-        return json.loads(result.stdout)
-    except json.JSONDecodeError as error:
-        raise RuntimeError(f"Deepgram STT returned invalid JSON: {result.stdout[-800:]}") from error
+    command = [
+        executable,
+        "-o",
+        "json",
+        "listen",
+        str(audio_path),
+        "--model",
+        "nova-3",
+        "--language",
+        "en-US",
+        "--non-interactive",
+    ]
+    last_error = "Deepgram STT failed"
+    for attempt in range(3):
+        result = subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=180,
+            env=environment,
+            shell=False,
+        )
+        output = (result.stderr or result.stdout or "Deepgram STT failed").strip()
+        if result.returncode == 0:
+            try:
+                return json.loads(result.stdout)
+            except json.JSONDecodeError:
+                last_error = f"Deepgram STT returned invalid JSON: {result.stdout[-800:]}"
+        else:
+            last_error = output[-1200:]
+        retryable = any(status in output for status in ("HTTP 429", "HTTP 500", "HTTP 502", "HTTP 503", "HTTP 504"))
+        if not retryable or attempt == 2:
+            break
+        time.sleep(2 ** attempt)
+    raise RuntimeError(last_error)
 
 
 def transcript(payload: dict[str, Any]) -> tuple[str, float]:
@@ -105,6 +130,7 @@ def select_jobs(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def main() -> int:
+    validate_term_matcher()
     executable = shutil.which("deepgram")
     if not executable:
         raise RuntimeError("Deepgram CLI is not available")
@@ -129,7 +155,7 @@ def main() -> int:
             if term in job["displayText"]
         }
         term_results = {
-            term: any(alternative in actual_normalized for alternative in alternatives)
+            term: contains_phrase(actual_normalized, alternatives)
             for term, alternatives in required_terms.items()
         }
         required_terms_passed = all(term_results.values())

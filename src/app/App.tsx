@@ -41,7 +41,12 @@ import {
   SessionStore,
   type SlotSummary,
 } from "../engine/session-store";
-import { availableChoices, choose } from "../engine/story";
+import {
+  availableChoices,
+  choose,
+  resolveSceneBeats,
+  type ResolvedBeat,
+} from "../engine/story";
 import {
   createInitialState,
   type Attribute,
@@ -50,6 +55,8 @@ import {
 } from "../engine/state";
 import { DossierOverlay } from "./DossierOverlay";
 import { EndingRecord } from "./EndingRecord";
+import { IntroOverlay } from "./IntroOverlay";
+import { sceneCinematics, type CinematicDefinition } from "./cinematics";
 import "./app.css";
 
 type Screen = "title" | "origin" | "identity" | "story";
@@ -486,12 +493,14 @@ function TitleScreen({
   headingRef,
   autosave,
   onBegin,
+  onWatchIntro,
   onContinue,
   onManageSaves,
 }: {
   headingRef: RefObject<HTMLHeadingElement | null>;
   autosave: GameSession | null;
   onBegin: () => void;
+  onWatchIntro: () => void;
   onContinue: () => void;
   onManageSaves: () => void;
 }) {
@@ -529,6 +538,7 @@ function TitleScreen({
           <b aria-hidden="true">01</b>
         </button>
         <div className="title-session-actions">
+          <button type="button" onClick={onWatchIntro}>Watch opening signal</button>
           {autosave && (
             <button type="button" onClick={onContinue}>
               Continue {autosave.profile.name}
@@ -732,6 +742,7 @@ function StoryScreen({
   headingRef,
   profile,
   state,
+  beats,
   beatIndex,
   checkNotice,
   encounterNotice,
@@ -741,6 +752,8 @@ function StoryScreen({
   onPauseVoice,
   onOpenSaveManager,
   onOpenDossier,
+  cinematic,
+  onOpenCinematic,
   onBeginEncounter,
   onEncounterCommand,
   onContinue,
@@ -751,6 +764,7 @@ function StoryScreen({
   headingRef: RefObject<HTMLHeadingElement | null>;
   profile: PlayerProfile;
   state: GameState;
+  beats: readonly ResolvedBeat[];
   beatIndex: number;
   checkNotice: CheckNotice | null;
   encounterNotice: string;
@@ -760,6 +774,8 @@ function StoryScreen({
   onPauseVoice: () => void;
   onOpenSaveManager: () => void;
   onOpenDossier: () => void;
+  cinematic: CinematicDefinition | undefined;
+  onOpenCinematic: () => void;
   onBeginEncounter: () => void;
   onEncounterCommand: (command: EncounterCommand) => void;
   onContinue: () => void;
@@ -784,8 +800,8 @@ function StoryScreen({
     const world = worldById(worldId);
     return world ? [world] : [];
   });
-  const beat = scene.beats[beatIndex];
-  const previousBeats = scene.beats.slice(0, beatIndex);
+  const beat = beats[beatIndex];
+  const previousBeats = beats.slice(0, beatIndex);
   const choices = availableChoices(scene, state);
   const encounterDefinition = scene.encounterId
     ? fullContent.encounters.find((encounter) => encounter.id === scene.encounterId)
@@ -867,6 +883,14 @@ function StoryScreen({
             )))}
           </div>
 
+          {cinematic && (
+            <button className="scene-cinematic-action" type="button" onClick={onOpenCinematic}>
+              <span>Companion motion record</span>
+              <strong>Watch {cinematic.title}</strong>
+              <small>{cinematic.duration.toFixed(0)} seconds / captioned / optional</small>
+            </button>
+          )}
+
           {checkNotice && (
             <output className={`check-result check-result--${checkNotice.result.outcome}`} aria-live="polite">
               <span>CHECK RESOLVED / {checkNotice.attribute.toUpperCase()} {checkNotice.difficulty}</span>
@@ -912,7 +936,7 @@ function StoryScreen({
                 <div className="current-beat-copy">
                   <div className="speaker-line">
                     <span>{displaySpeaker(beat.speakerId, profile)}</span>
-                    <small>{String(beatIndex + 1).padStart(2, "0")} / {String(scene.beats.length).padStart(2, "0")}</small>
+                    <small>{String(beatIndex + 1).padStart(2, "0")} / {String(beats.length).padStart(2, "0")}</small>
                   </div>
                   <p>{beat.text}</p>
                   <div className="beat-actions">
@@ -990,7 +1014,7 @@ function StoryScreen({
           </section>
 
           <footer className="record-progress" aria-label="Dialogue progress">
-            {scene.beats.map((item, index) => (
+            {beats.map((item, index) => (
               <span key={item.id} className={index <= beatIndex ? "is-read" : ""} aria-hidden="true" />
             ))}
             <small>{beat ? "READING" : encounterDefinition ? "ENCOUNTER" : "DECISION"}</small>
@@ -1219,13 +1243,19 @@ export function App({
   const [saveNotice, setSaveNotice] = useState("");
   const [dossierOpen, setDossierOpen] = useState(false);
   const [dossierOpener, setDossierOpener] = useState<HTMLElement | null>(null);
+  const [introOpen, setIntroOpen] = useState(false);
+  const [introOpener, setIntroOpener] = useState<HTMLElement | null>(null);
+  const [sceneCinematic, setSceneCinematic] = useState<CinematicDefinition | null>(null);
+  const [sceneCinematicOpener, setSceneCinematicOpener] = useState<HTMLElement | null>(null);
   const [playtimeMs, setPlaytimeMs] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const currentScene = gameState
     ? fullContent.scenes.find((scene) => scene.id === gameState.currentSceneId)
     : undefined;
-  const currentBeat = currentScene?.beats[beatIndex];
+  const currentBeats = currentScene && gameState ? resolveSceneBeats(currentScene, gameState) : [];
+  const currentBeat = currentBeats[beatIndex];
+  const currentBeatCount = currentBeats.length;
   const currentEncounterDefinition = currentScene?.encounterId
     ? fullContent.encounters.find((encounter) => encounter.id === currentScene.encounterId)
     : undefined;
@@ -1339,8 +1369,8 @@ export function App({
   );
 
   useEffect(() => {
-    if (screen !== "story" || !currentScene || beatIndex >= currentScene.beats.length) return;
-    const beatCount = currentScene.beats.length;
+    if (screen !== "story" || !currentScene || beatIndex >= currentBeatCount) return;
+    const beatCount = currentBeatCount;
 
     function handleShortcut(event: KeyboardEvent) {
       const target = event.target;
@@ -1352,7 +1382,7 @@ export function App({
 
     window.addEventListener("keydown", handleShortcut);
     return () => window.removeEventListener("keydown", handleShortcut);
-  }, [beatIndex, currentScene, screen]);
+  }, [beatIndex, currentBeatCount, currentScene, screen]);
 
   function beginStory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1542,7 +1572,15 @@ export function App({
   }
 
   function withOverlays(content: ReactNode): ReactNode {
-    const overlayOpen = saveManagerOpen || dossierOpen;
+    const overlayOpen = saveManagerOpen || dossierOpen || introOpen || Boolean(sceneCinematic);
+
+    function restoreStoryAudio(): void {
+      if (screen !== "story" || !currentScene) return;
+      if (audioSettings.sfxEnabled) void audio.playAmbience(ambienceForWorlds(currentScene.worldIds));
+      if (currentBeat?.audioId && audioSettings.voiceEnabled && audioSettings.autoplay) {
+        void audio.playVoice(currentBeat.audioId);
+      }
+    }
     return (
       <>
         <div
@@ -1579,6 +1617,44 @@ export function App({
             onClose={() => setDossierOpen(false)}
           />
         )}
+        {introOpen && (
+          <IntroOverlay
+            returnFocusTo={introOpener}
+            autoplay={audioSettings.autoplay}
+            voiceEnabled={audioSettings.voiceEnabled}
+            effectsEnabled={audioSettings.sfxEnabled}
+            voiceVolume={audioSettings.voiceVolume}
+            effectsVolume={audioSettings.sfxVolume}
+            ambienceVolume={audioSettings.ambienceVolume}
+            onClose={() => setIntroOpen(false)}
+            onBegin={() => {
+              setIntroOpen(false);
+              if (audioSettings.sfxEnabled) void audio.playAmbience("title-drone");
+              void audio.playSfx("ui-confirm");
+              setScreen("origin");
+            }}
+          />
+        )}
+        {sceneCinematic && (
+          <IntroOverlay
+            cinematic={sceneCinematic}
+            returnFocusTo={sceneCinematicOpener}
+            autoplay={audioSettings.autoplay}
+            voiceEnabled={audioSettings.voiceEnabled}
+            effectsEnabled={audioSettings.sfxEnabled}
+            voiceVolume={audioSettings.voiceVolume}
+            effectsVolume={audioSettings.sfxVolume}
+            ambienceVolume={audioSettings.ambienceVolume}
+            onClose={() => {
+              setSceneCinematic(null);
+              restoreStoryAudio();
+            }}
+            onBegin={() => {
+              setSceneCinematic(null);
+              restoreStoryAudio();
+            }}
+          />
+        )}
       </>
     );
   }
@@ -1588,6 +1664,12 @@ export function App({
       <TitleScreen
         headingRef={headingRef}
         autosave={autosave}
+        onWatchIntro={() => {
+          setIntroOpener(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+          audio.stop();
+          audio.stopAmbience();
+          setIntroOpen(true);
+        }}
         onBegin={() => {
           if (audioSettings.sfxEnabled) void audio.playAmbience("title-drone");
           void audio.playSfx("ui-confirm");
@@ -1645,6 +1727,7 @@ export function App({
         headingRef={headingRef}
         profile={profile}
         state={gameState}
+        beats={currentBeats}
         beatIndex={beatIndex}
         checkNotice={checkNotice}
         encounterNotice={encounterNotice}
@@ -1660,14 +1743,23 @@ export function App({
         onPauseVoice={() => audio.pause()}
         onOpenSaveManager={openSaveManager}
         onOpenDossier={openDossier}
+        cinematic={sceneCinematics[gameState.currentSceneId]}
+        onOpenCinematic={() => {
+          const cinematic = sceneCinematics[gameState.currentSceneId];
+          if (!cinematic) return;
+          setSceneCinematicOpener(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+          audio.stop();
+          audio.stopAmbience();
+          setSceneCinematic(cinematic);
+        }}
         onBeginEncounter={beginEncounter}
         onEncounterCommand={runEncounterCommand}
         onContinue={() => {
           void audio.playSfx("ui-focus");
           if (!currentScene) return;
-          const nextBeat = Math.min(beatIndex + 1, currentScene.beats.length);
+          const nextBeat = Math.min(beatIndex + 1, currentBeats.length);
           setBeatIndex(nextBeat);
-          if (nextBeat === currentScene.beats.length && currentEncounterDefinition && gameState) {
+          if (nextBeat === currentBeats.length && currentEncounterDefinition && gameState) {
             setGameState(startEncounter(gameState, currentEncounterDefinition));
             setEncounterNotice(`Round one begins. ${currentEncounterDefinition.description}`);
             void audio.playSfx("roll");

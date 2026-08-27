@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { buildVoiceCatalog } from "../../src/audio/voice-catalog";
 import { voiceCast } from "../../src/audio/voice-cast";
+import { authoredBeatRealizations } from "../../src/content/beats";
 import { fullContent } from "../../src/content/full-content";
 
 const PIPELINE_VERSION = "deepgram-aura2-opus-v1";
@@ -14,7 +15,14 @@ const jobs = buildVoiceCatalog(fullContent, voiceCast).map((job) => ({
     .digest("hex"),
 }));
 
-if (jobs.length !== 260) throw new Error(`Expected 260 voice jobs, found ${jobs.length}.`);
+const expectedJobs = fullContent.scenes.reduce(
+  (total, scene) => total + scene.beats.reduce(
+    (sceneTotal, beat) => sceneTotal + authoredBeatRealizations(beat).length,
+    0,
+  ),
+  0,
+);
+if (jobs.length !== expectedJobs) throw new Error(`Expected ${expectedJobs} voice jobs, found ${jobs.length}.`);
 if (new Set(jobs.map((job) => job.audioId)).size !== jobs.length) {
   throw new Error("Voice catalog contains duplicate audio IDs.");
 }

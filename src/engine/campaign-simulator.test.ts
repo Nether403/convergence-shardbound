@@ -6,6 +6,23 @@ import { exploreCampaign } from "./campaign-simulator";
 import { createInitialState } from "./state";
 
 describe("exploreCampaign", () => {
+  it("keeps states with different reactive condition inputs distinct", () => {
+    const base = createInitialState({
+      currentSceneId: fullContent.startSceneId,
+      seed: 11,
+      attributes: { force: 1, finesse: 1, insight: 1, spirit: 1 },
+      tags: [],
+    });
+    const result = exploreCampaign(fullContent, [
+      base,
+      { ...base, tags: ["tag.vanguard"] },
+      { ...base, vitality: 1 },
+      { ...base, encounterOutcomes: { "encounter.prologue.burning-furrow": "defeated" } },
+    ], { maximumStates: 1 });
+
+    expect(result.distinctInitialStates).toBe(4);
+  });
+
   it("finds every ending without any reachable non-terminal dead end", () => {
     const initialStates = ORIGINS.flatMap((origin) =>
       ROLES.map((role) => createAnchorState(origin.id, role.id)),

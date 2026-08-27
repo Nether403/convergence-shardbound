@@ -47,6 +47,21 @@
       "speakerId": "narrator",
       "duration": 8.507
     },
+    "audio.prologue.other-anchor.001.reaction-resolve-signal-reader": {
+      "file": "/assets/audio/voices/audio.prologue.other-anchor.001.reaction-resolve-signal-reader.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 12.007
+    },
+    "audio.prologue.other-anchor.001.reaction-guard-vanguard": {
+      "file": "/assets/audio/voices/audio.prologue.other-anchor.001.reaction-guard-vanguard.ogg",
+      "speakerId": "character.caldrin",
+      "duration": 9.207
+    },
+    "audio.prologue.other-anchor.001.reaction-defeated-wounded": {
+      "file": "/assets/audio/voices/audio.prologue.other-anchor.001.reaction-defeated-wounded.ogg",
+      "speakerId": "character.nettle",
+      "duration": 13.207
+    },
     "audio.prologue.other-anchor.002": {
       "file": "/assets/audio/voices/audio.prologue.other-anchor.002.ogg",
       "speakerId": "character.caldrin",
@@ -141,6 +156,41 @@
       "file": "/assets/audio/voices/audio.hub.stillpoint.003.ogg",
       "speakerId": "character.iona-7",
       "duration": 4.207
+    },
+    "audio.hub.stillpoint.003.reaction-all-regions": {
+      "file": "/assets/audio/voices/audio.hub.stillpoint.003.reaction-all-regions.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 12.607
+    },
+    "audio.hub.stillpoint.003.reaction-glass-drowned": {
+      "file": "/assets/audio/voices/audio.hub.stillpoint.003.reaction-glass-drowned.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 10.607
+    },
+    "audio.hub.stillpoint.003.reaction-glass-crown": {
+      "file": "/assets/audio/voices/audio.hub.stillpoint.003.reaction-glass-crown.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 8.806
+    },
+    "audio.hub.stillpoint.003.reaction-drowned-crown": {
+      "file": "/assets/audio/voices/audio.hub.stillpoint.003.reaction-drowned-crown.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 10.207
+    },
+    "audio.hub.stillpoint.003.reaction-glass": {
+      "file": "/assets/audio/voices/audio.hub.stillpoint.003.reaction-glass.ogg",
+      "speakerId": "character.nettle",
+      "duration": 10.306
+    },
+    "audio.hub.stillpoint.003.reaction-drowned": {
+      "file": "/assets/audio/voices/audio.hub.stillpoint.003.reaction-drowned.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 8.107
+    },
+    "audio.hub.stillpoint.003.reaction-crown": {
+      "file": "/assets/audio/voices/audio.hub.stillpoint.003.reaction-crown.ogg",
+      "speakerId": "character.caldrin",
+      "duration": 8.207
     },
     "audio.region.glass.arrival.001": {
       "file": "/assets/audio/voices/audio.region.glass.arrival.001.ogg",
@@ -371,6 +421,26 @@
       "file": "/assets/audio/voices/audio.region.glass.return.004.ogg",
       "speakerId": "character.nettle",
       "duration": 8.607
+    },
+    "audio.region.glass.return.004.hunter-defeat": {
+      "file": "/assets/audio/voices/audio.region.glass.return.004.hunter-defeat.ogg",
+      "speakerId": "character.nettle",
+      "duration": 10.607
+    },
+    "audio.region.glass.return.004.high-nettle-trust": {
+      "file": "/assets/audio/voices/audio.region.glass.return.004.high-nettle-trust.ogg",
+      "speakerId": "character.nettle",
+      "duration": 7.606
+    },
+    "audio.region.glass.return.004.compact": {
+      "file": "/assets/audio/voices/audio.region.glass.return.004.compact.ogg",
+      "speakerId": "character.nettle",
+      "duration": 9.207
+    },
+    "audio.region.glass.return.004.returned": {
+      "file": "/assets/audio/voices/audio.region.glass.return.004.returned.ogg",
+      "speakerId": "character.nettle",
+      "duration": 7.207
     },
     "audio.region.glass.return.005": {
       "file": "/assets/audio/voices/audio.region.glass.return.005.ogg",
@@ -616,6 +686,31 @@
       "file": "/assets/audio/voices/audio.drowned.return.005.ogg",
       "speakerId": "character.iona-7",
       "duration": 4.306
+    },
+    "audio.drowned.return.005.witness-vault-defeated": {
+      "file": "/assets/audio/voices/audio.drowned.return.005.witness-vault-defeated.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 6.006
+    },
+    "audio.drowned.return.005.iona-trust": {
+      "file": "/assets/audio/voices/audio.drowned.return.005.iona-trust.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 4.606
+    },
+    "audio.drowned.return.005.iona-controls-memory": {
+      "file": "/assets/audio/voices/audio.drowned.return.005.iona-controls-memory.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 5.806
+    },
+    "audio.drowned.return.005.synthetic-self-naming": {
+      "file": "/assets/audio/voices/audio.drowned.return.005.synthetic-self-naming.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 6.506
+    },
+    "audio.drowned.return.005.synthetic-personhood-recognized": {
+      "file": "/assets/audio/voices/audio.drowned.return.005.synthetic-personhood-recognized.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 6.907
     },
     "audio.drowned.return.006": {
       "file": "/assets/audio/voices/audio.drowned.return.006.ogg",
@@ -892,6 +987,31 @@
       "speakerId": "character.caldrin",
       "duration": 6.006
     },
+    "audio.region.crown.return.005.culpable-testimony": {
+      "file": "/assets/audio/voices/audio.region.crown.return.005.culpable-testimony.ogg",
+      "speakerId": "character.caldrin",
+      "duration": 7.907
+    },
+    "audio.region.crown.return.005.absolved": {
+      "file": "/assets/audio/voices/audio.region.crown.return.005.absolved.ogg",
+      "speakerId": "character.caldrin",
+      "duration": 5.407
+    },
+    "audio.region.crown.return.005.trusted": {
+      "file": "/assets/audio/voices/audio.region.crown.return.005.trusted.ogg",
+      "speakerId": "character.caldrin",
+      "duration": 6.806
+    },
+    "audio.region.crown.return.005.oath-ruler": {
+      "file": "/assets/audio/voices/audio.region.crown.return.005.oath-ruler.ogg",
+      "speakerId": "character.caldrin",
+      "duration": 7.306
+    },
+    "audio.region.crown.return.005.observed-ruler": {
+      "file": "/assets/audio/voices/audio.region.crown.return.005.observed-ruler.ogg",
+      "speakerId": "character.caldrin",
+      "duration": 6.907
+    },
     "audio.region.crown.return.006": {
       "file": "/assets/audio/voices/audio.region.crown.return.006.ogg",
       "speakerId": "narrator",
@@ -957,6 +1077,21 @@
       "speakerId": "character.nettle",
       "duration": 5.306
     },
+    "audio.hub.interlude-nettle.005.high-strain": {
+      "file": "/assets/audio/voices/audio.hub.interlude-nettle.005.high-strain.ogg",
+      "speakerId": "character.nettle",
+      "duration": 6.006
+    },
+    "audio.hub.interlude-nettle.005.glass-compact": {
+      "file": "/assets/audio/voices/audio.hub.interlude-nettle.005.glass-compact.ogg",
+      "speakerId": "character.nettle",
+      "duration": 8.906
+    },
+    "audio.hub.interlude-nettle.005.orchard-returned": {
+      "file": "/assets/audio/voices/audio.hub.interlude-nettle.005.orchard-returned.ogg",
+      "speakerId": "character.nettle",
+      "duration": 6.407
+    },
     "audio.hub.interlude-nettle.006": {
       "file": "/assets/audio/voices/audio.hub.interlude-nettle.006.ogg",
       "speakerId": "character.nettle",
@@ -986,6 +1121,21 @@
       "file": "/assets/audio/voices/audio.hub.interlude-iona-7.005.ogg",
       "speakerId": "character.iona-7",
       "duration": 4.506
+    },
+    "audio.hub.interlude-iona-7.005.vault-defeat": {
+      "file": "/assets/audio/voices/audio.hub.interlude-iona-7.005.vault-defeat.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 7.106
+    },
+    "audio.hub.interlude-iona-7.005.memory-control": {
+      "file": "/assets/audio/voices/audio.hub.interlude-iona-7.005.memory-control.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 7.306
+    },
+    "audio.hub.interlude-iona-7.005.self-naming": {
+      "file": "/assets/audio/voices/audio.hub.interlude-iona-7.005.self-naming.ogg",
+      "speakerId": "character.iona-7",
+      "duration": 6.407
     },
     "audio.hub.interlude-iona-7.006": {
       "file": "/assets/audio/voices/audio.hub.interlude-iona-7.006.ogg",
@@ -1017,6 +1167,21 @@
       "speakerId": "character.caldrin",
       "duration": 2.886
     },
+    "audio.hub.interlude-caldrin.005.culpable-testimony": {
+      "file": "/assets/audio/voices/audio.hub.interlude-caldrin.005.culpable-testimony.ogg",
+      "speakerId": "character.caldrin",
+      "duration": 5.907
+    },
+    "audio.hub.interlude-caldrin.005.absolved": {
+      "file": "/assets/audio/voices/audio.hub.interlude-caldrin.005.absolved.ogg",
+      "speakerId": "character.caldrin",
+      "duration": 4.306
+    },
+    "audio.hub.interlude-caldrin.005.first-shot": {
+      "file": "/assets/audio/voices/audio.hub.interlude-caldrin.005.first-shot.ogg",
+      "speakerId": "character.caldrin",
+      "duration": 5.506
+    },
     "audio.hub.interlude-caldrin.006": {
       "file": "/assets/audio/voices/audio.hub.interlude-caldrin.006.ogg",
       "speakerId": "character.caldrin",
@@ -1037,10 +1202,50 @@
       "speakerId": "narrator",
       "duration": 6.606
     },
+    "audio.hub.quiet-ledger.003.high-strain": {
+      "file": "/assets/audio/voices/audio.hub.quiet-ledger.003.high-strain.ogg",
+      "speakerId": "narrator",
+      "duration": 6.407
+    },
+    "audio.hub.quiet-ledger.003.glass-hunter-defeat": {
+      "file": "/assets/audio/voices/audio.hub.quiet-ledger.003.glass-hunter-defeat.ogg",
+      "speakerId": "narrator",
+      "duration": 6.806
+    },
+    "audio.hub.quiet-ledger.003.witness-vault-defeat": {
+      "file": "/assets/audio/voices/audio.hub.quiet-ledger.003.witness-vault-defeat.ogg",
+      "speakerId": "narrator",
+      "duration": 5.606
+    },
+    "audio.hub.quiet-ledger.003.crown-siege-defeat": {
+      "file": "/assets/audio/voices/audio.hub.quiet-ledger.003.crown-siege-defeat.ogg",
+      "speakerId": "narrator",
+      "duration": 7.806
+    },
     "audio.hub.quiet-ledger.004": {
       "file": "/assets/audio/voices/audio.hub.quiet-ledger.004.ogg",
       "speakerId": "character.tessera-voss",
       "duration": 5.407
+    },
+    "audio.hub.quiet-ledger.004.preserve-separation": {
+      "file": "/assets/audio/voices/audio.hub.quiet-ledger.004.preserve-separation.ogg",
+      "speakerId": "narrator",
+      "duration": 6.806
+    },
+    "audio.hub.quiet-ledger.004.seek-confluence": {
+      "file": "/assets/audio/voices/audio.hub.quiet-ledger.004.seek-confluence.ogg",
+      "speakerId": "narrator",
+      "duration": 8.406
+    },
+    "audio.hub.quiet-ledger.004.break-divine-control": {
+      "file": "/assets/audio/voices/audio.hub.quiet-ledger.004.break-divine-control.ogg",
+      "speakerId": "narrator",
+      "duration": 7.506
+    },
+    "audio.hub.quiet-ledger.004.refuse-erasure": {
+      "file": "/assets/audio/voices/audio.hub.quiet-ledger.004.refuse-erasure.ogg",
+      "speakerId": "narrator",
+      "duration": 7.606
     },
     "audio.hub.quiet-ledger.005": {
       "file": "/assets/audio/voices/audio.hub.quiet-ledger.005.ogg",
@@ -1061,6 +1266,16 @@
       "file": "/assets/audio/voices/audio.finale.last-pattern.002.ogg",
       "speakerId": "character.tessera-voss",
       "duration": 5.907
+    },
+    "audio.finale.last-pattern.002.unobserved-people": {
+      "file": "/assets/audio/voices/audio.finale.last-pattern.002.unobserved-people.ogg",
+      "speakerId": "narrator",
+      "duration": 6.907
+    },
+    "audio.finale.last-pattern.002.high-strain": {
+      "file": "/assets/audio/voices/audio.finale.last-pattern.002.high-strain.ogg",
+      "speakerId": "narrator",
+      "duration": 6.207
     },
     "audio.finale.last-pattern.003": {
       "file": "/assets/audio/voices/audio.finale.last-pattern.003.ogg",
@@ -1087,10 +1302,50 @@
       "speakerId": "narrator",
       "duration": 7.806
     },
+    "audio.finale.last-pattern.007.furrow-resolve": {
+      "file": "/assets/audio/voices/audio.finale.last-pattern.007.furrow-resolve.ogg",
+      "speakerId": "narrator",
+      "duration": 7.207
+    },
+    "audio.finale.last-pattern.007.furrow-guard": {
+      "file": "/assets/audio/voices/audio.finale.last-pattern.007.furrow-guard.ogg",
+      "speakerId": "narrator",
+      "duration": 7.806
+    },
+    "audio.finale.last-pattern.007.furrow-defeat": {
+      "file": "/assets/audio/voices/audio.finale.last-pattern.007.furrow-defeat.ogg",
+      "speakerId": "narrator",
+      "duration": 6.806
+    },
     "audio.finale.last-pattern.008": {
       "file": "/assets/audio/voices/audio.finale.last-pattern.008.ogg",
       "speakerId": "character.tessera-voss",
       "duration": 5.106
+    },
+    "audio.finale.last-pattern.008.living-weave": {
+      "file": "/assets/audio/voices/audio.finale.last-pattern.008.living-weave.ogg",
+      "speakerId": "narrator",
+      "duration": 12.007
+    },
+    "audio.finale.last-pattern.008.preserve-separation": {
+      "file": "/assets/audio/voices/audio.finale.last-pattern.008.preserve-separation.ogg",
+      "speakerId": "narrator",
+      "duration": 5.707
+    },
+    "audio.finale.last-pattern.008.seek-confluence": {
+      "file": "/assets/audio/voices/audio.finale.last-pattern.008.seek-confluence.ogg",
+      "speakerId": "narrator",
+      "duration": 5.407
+    },
+    "audio.finale.last-pattern.008.break-divine-control": {
+      "file": "/assets/audio/voices/audio.finale.last-pattern.008.break-divine-control.ogg",
+      "speakerId": "narrator",
+      "duration": 6.006
+    },
+    "audio.finale.last-pattern.008.refuse-erasure": {
+      "file": "/assets/audio/voices/audio.finale.last-pattern.008.refuse-erasure.ogg",
+      "speakerId": "narrator",
+      "duration": 6.407
     },
     "audio.finale.last-pattern.009": {
       "file": "/assets/audio/voices/audio.finale.last-pattern.009.ogg",
@@ -1120,7 +1375,27 @@
     "audio.finale.severance.005": {
       "file": "/assets/audio/voices/audio.finale.severance.005.ogg",
       "speakerId": "narrator",
-      "duration": 10.007
+      "duration": 7.106
+    },
+    "audio.finale.severance.005.all-interludes": {
+      "file": "/assets/audio/voices/audio.finale.severance.005.all-interludes.ogg",
+      "speakerId": "narrator",
+      "duration": 10.507
+    },
+    "audio.finale.severance.005.nettle-interlude": {
+      "file": "/assets/audio/voices/audio.finale.severance.005.nettle-interlude.ogg",
+      "speakerId": "narrator",
+      "duration": 5.707
+    },
+    "audio.finale.severance.005.iona-interlude": {
+      "file": "/assets/audio/voices/audio.finale.severance.005.iona-interlude.ogg",
+      "speakerId": "narrator",
+      "duration": 6.707
+    },
+    "audio.finale.severance.005.caldrin-interlude": {
+      "file": "/assets/audio/voices/audio.finale.severance.005.caldrin-interlude.ogg",
+      "speakerId": "narrator",
+      "duration": 6.006
     },
     "audio.finale.severance.006": {
       "file": "/assets/audio/voices/audio.finale.severance.006.ogg",
@@ -1167,6 +1442,26 @@
       "speakerId": "narrator",
       "duration": 10.607
     },
+    "audio.finale.confluence.006.all-interludes": {
+      "file": "/assets/audio/voices/audio.finale.confluence.006.all-interludes.ogg",
+      "speakerId": "narrator",
+      "duration": 10.406
+    },
+    "audio.finale.confluence.006.nettle-interlude": {
+      "file": "/assets/audio/voices/audio.finale.confluence.006.nettle-interlude.ogg",
+      "speakerId": "narrator",
+      "duration": 7.506
+    },
+    "audio.finale.confluence.006.iona-interlude": {
+      "file": "/assets/audio/voices/audio.finale.confluence.006.iona-interlude.ogg",
+      "speakerId": "narrator",
+      "duration": 6.806
+    },
+    "audio.finale.confluence.006.caldrin-interlude": {
+      "file": "/assets/audio/voices/audio.finale.confluence.006.caldrin-interlude.ogg",
+      "speakerId": "narrator",
+      "duration": 7.006
+    },
     "audio.finale.confluence.007": {
       "file": "/assets/audio/voices/audio.finale.confluence.007.ogg",
       "speakerId": "narrator",
@@ -1206,6 +1501,26 @@
       "file": "/assets/audio/voices/audio.finale.crowned-engine.006.ogg",
       "speakerId": "narrator",
       "duration": 11.507
+    },
+    "audio.finale.crowned-engine.006.all-interludes": {
+      "file": "/assets/audio/voices/audio.finale.crowned-engine.006.all-interludes.ogg",
+      "speakerId": "narrator",
+      "duration": 12.107
+    },
+    "audio.finale.crowned-engine.006.nettle-interlude": {
+      "file": "/assets/audio/voices/audio.finale.crowned-engine.006.nettle-interlude.ogg",
+      "speakerId": "narrator",
+      "duration": 6.207
+    },
+    "audio.finale.crowned-engine.006.iona-interlude": {
+      "file": "/assets/audio/voices/audio.finale.crowned-engine.006.iona-interlude.ogg",
+      "speakerId": "narrator",
+      "duration": 8.306
+    },
+    "audio.finale.crowned-engine.006.caldrin-interlude": {
+      "file": "/assets/audio/voices/audio.finale.crowned-engine.006.caldrin-interlude.ogg",
+      "speakerId": "narrator",
+      "duration": 7.106
     },
     "audio.finale.crowned-engine.007": {
       "file": "/assets/audio/voices/audio.finale.crowned-engine.007.ogg",
@@ -1247,6 +1562,26 @@
       "speakerId": "narrator",
       "duration": 10.406
     },
+    "audio.finale.silence.006.all-interludes": {
+      "file": "/assets/audio/voices/audio.finale.silence.006.all-interludes.ogg",
+      "speakerId": "narrator",
+      "duration": 9.207
+    },
+    "audio.finale.silence.006.nettle-interlude": {
+      "file": "/assets/audio/voices/audio.finale.silence.006.nettle-interlude.ogg",
+      "speakerId": "narrator",
+      "duration": 7.907
+    },
+    "audio.finale.silence.006.iona-interlude": {
+      "file": "/assets/audio/voices/audio.finale.silence.006.iona-interlude.ogg",
+      "speakerId": "narrator",
+      "duration": 8.607
+    },
+    "audio.finale.silence.006.caldrin-interlude": {
+      "file": "/assets/audio/voices/audio.finale.silence.006.caldrin-interlude.ogg",
+      "speakerId": "narrator",
+      "duration": 7.407
+    },
     "audio.finale.silence.007": {
       "file": "/assets/audio/voices/audio.finale.silence.007.ogg",
       "speakerId": "narrator",
@@ -1261,6 +1596,16 @@
       "file": "/assets/audio/voices/audio.finale.living-weave.001.ogg",
       "speakerId": "narrator",
       "duration": 6.707
+    },
+    "audio.finale.living-weave.001.all-interludes": {
+      "file": "/assets/audio/voices/audio.finale.living-weave.001.all-interludes.ogg",
+      "speakerId": "narrator",
+      "duration": 10.107
+    },
+    "audio.finale.living-weave.001.high-strain": {
+      "file": "/assets/audio/voices/audio.finale.living-weave.001.high-strain.ogg",
+      "speakerId": "narrator",
+      "duration": 7.207
     },
     "audio.finale.living-weave.002": {
       "file": "/assets/audio/voices/audio.finale.living-weave.002.ogg",

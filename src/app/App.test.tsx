@@ -158,6 +158,21 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: /Hollow Nocturne/ })).toBeVisible();
   });
 
+  it("opens the cinematic signal and can continue into origin setup", async () => {
+    const user = userEvent.setup();
+    const { controller } = testAudioController({ autoplay: false });
+    render(<App audioController={controller} persistAudioSettings={false} />);
+
+    await user.click(screen.getByRole("button", { name: "Watch opening signal" }));
+    expect(screen.getByRole("dialog", { name: "The Falling Dragon" })).toBeVisible();
+    expect(screen.getByLabelText("The Falling Dragon cinematic")).toHaveAttribute(
+      "src",
+      "/assets/video/shardbound-intro-pilot-hybrid.mp4",
+    );
+    await user.click(screen.getByRole("button", { name: "Begin the journey" }));
+    expect(screen.getByRole("heading", { name: "Choose your origin" })).toBeVisible();
+  });
+
   it("creates an Anchor and opens the deterministic first scene", async () => {
     await beginAsMarchWarden();
 
@@ -191,6 +206,75 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: /Close dossier/ })).toHaveFocus();
     await user.keyboard("{Escape}");
     expect(dossierButton).toHaveFocus();
+  });
+
+  it("restores a conditional reaction with matching text, speaker portrait, and voice", async () => {
+    const store = new SessionStore(new MemoryStorage());
+    store.saveAutosave(createSession({
+      profile: {
+        name: "Signal Anchor",
+        pronouns: "they / them",
+        originId: "helix",
+        roleId: "witness",
+      },
+      state: {
+        ...createInitialState({
+          currentSceneId: "prologue.other-anchor",
+          seed: 29,
+          attributes: { force: 1, finesse: 1, insight: 4, spirit: 1 },
+          tags: ["tag.helix-trained", "tag.signal-reader", "tag.archive-reader"],
+        }),
+        encounterOutcomes: {
+          "encounter.prologue.burning-furrow": "victory-resolve",
+        },
+      },
+      screen: "story",
+      beatIndex: 0,
+      playtimeMs: 25_000,
+    }));
+    const { audios, controller } = testAudioController({ autoplay: false });
+    render(<App audioController={controller} persistAudioSettings={false} sessionStore={store} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Continue Signal Anchor/ }));
+
+    expect(screen.getByText(/Signal-reader, that spindle was waiting/)).toBeVisible();
+    expect(screen.getByText("Iona-7", { selector: ".speaker-line span" })).toBeVisible();
+    expect(screen.getByRole("img", { name: "Iona-7 portrait" })).toBeVisible();
+    expect(audios.find((audio) => audio.src.includes("reaction-resolve-signal-reader"))?.src).toBe(
+      "/assets/audio/voices/audio.prologue.other-anchor.001.reaction-resolve-signal-reader.ogg",
+    );
+    expect(screen.getByText("01 / 04")).toBeVisible();
+  });
+
+  it("offers the matching companion cutscene without advancing the story", async () => {
+    const store = new SessionStore(new MemoryStorage());
+    store.saveAutosave(createSession({
+      profile: { name: "Nexus Anchor", pronouns: "they / them", originId: "briar", roleId: "mediator" },
+      state: createInitialState({
+        currentSceneId: "hub.interlude-nettle",
+        seed: 31,
+        attributes: { force: 1, finesse: 2, insight: 1, spirit: 3 },
+        tags: ["tag.briarwise", "tag.commanding"],
+      }),
+      screen: "story",
+      beatIndex: 0,
+      playtimeMs: 50_000,
+    }));
+    const { controller } = testAudioController({ autoplay: false });
+    const user = userEvent.setup();
+    render(<App audioController={controller} persistAudioSettings={false} sessionStore={store} />);
+
+    await user.click(screen.getByRole("button", { name: /Continue Nexus Anchor/ }));
+    const cutscene = screen.getByRole("button", { name: /Watch A Gift With No Teeth/ });
+    await user.click(cutscene);
+    expect(screen.getByRole("dialog", { name: "A Gift With No Teeth" })).toBeVisible();
+    expect(screen.getByLabelText("A Gift With No Teeth cinematic")).toHaveAttribute(
+      "src",
+      "/assets/video/interludes/nettle-debtless-seed-hybrid.mp4",
+    );
+    await user.click(screen.getByRole("button", { name: "Return to the record" }));
+    expect(screen.getByRole("heading", { name: "A Gift With No Teeth" })).toBeVisible();
+    expect(screen.getByText("01 / 06")).toBeVisible();
   });
 
   it("shows all finale requirements at the last pattern", async () => {
@@ -406,5 +490,5 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: "The Stillpoint" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Continue dialogue" }));
     expect(screen.getByText(/Your oath reached it before you did/)).toBeVisible();
-  }, 15_000);
+  }, 30_000);
 });

@@ -171,4 +171,42 @@ describe("crownWithoutKingFragment", () => {
       knowledgeId: "knowledge.crown-shared-oath",
     });
   });
+
+  it("orders complete Caldrin return variants without replacing the base realization", () => {
+    const returnScene = crownWithoutKingFragment.scenes.find(
+      (scene) => scene.id === "region.crown.return",
+    );
+    const beat = returnScene?.beats.find((item) => item.id === "beat.region.crown.return.005");
+    const variants = beat?.variants ?? [];
+
+    expect(beat).toMatchObject({
+      speakerId: "character.caldrin",
+      text: "I came home wanting my old loyalty back. I leave knowing loyalty must answer for what it permits.",
+      audioId: "audio.region.crown.return.005",
+    });
+    expect(variants.map((variant) => variant.id)).toEqual([
+      "variant.region.crown.return.005.culpable-testimony",
+      "variant.region.crown.return.005.absolved",
+      "variant.region.crown.return.005.trusted",
+      "variant.region.crown.return.005.oath-ruler",
+      "variant.region.crown.return.005.observed-ruler",
+    ]);
+    expect(variants.map((variant) => variant.conditions)).toEqual([
+      [
+        { type: "flag", flagId: "flag.caldrin-culpable", value: true },
+        { type: "promise", promiseId: "promise.caldrin-testify" },
+      ],
+      [{ type: "flag", flagId: "flag.caldrin-absolved", value: true }],
+      [{ type: "loyalty-at-least", characterId: "character.caldrin", value: 2 }],
+      [{ type: "flag", flagId: "flag.region.crown-oath-ruler", value: true }],
+      [{ type: "flag", flagId: "flag.region.crown-observed-ruler", value: true }],
+    ]);
+    expect(variants.every((variant) => variant.speakerId === "character.caldrin")).toBe(true);
+
+    const variantAudioIds = variants.map((variant) => variant.audioId);
+    expect(new Set(variantAudioIds).size).toBe(5);
+    expect(
+      variantAudioIds.every((audioId) => crownWithoutKingFragment.audioAssets.includes(audioId)),
+    ).toBe(true);
+  });
 });

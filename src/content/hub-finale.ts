@@ -1,17 +1,404 @@
 import type { Beat, Character, Scene } from "./schema";
 import type { ContentFragment } from "./fragments";
+import { authoredBeatRealizations } from "./beats";
 
 type Line = readonly [speakerId: string, text: string, spokenText?: string];
+
+const beatVariants = {
+  "beat.hub.interlude-nettle.005": [
+    {
+      id: "variant.hub.interlude-nettle.005.high-strain",
+      speakerId: "character.nettle",
+      text: "Your hands have not stopped shaking. Sit beside the seed before the Loom spends what is left of you.",
+      audioId: "audio.hub.interlude-nettle.005.high-strain",
+      conditions: [{ type: "strain-at-least", value: 6 }],
+    },
+    {
+      id: "variant.hub.interlude-nettle.005.glass-compact",
+      speakerId: "character.nettle",
+      text: "Larkglass kept its orchard by making the gift answerable to every hand that tends it.",
+      audioId: "audio.hub.interlude-nettle.005.glass-compact",
+      conditions: [{ type: "flag", flagId: "flag.glass-orchard-compact", value: true }],
+    },
+    {
+      id: "variant.hub.interlude-nettle.005.orchard-returned",
+      speakerId: "character.nettle",
+      text: "Larkglass returned the orchard. Bare earth frightened them less than another beautiful debt.",
+      audioId: "audio.hub.interlude-nettle.005.orchard-returned",
+      conditions: [{ type: "flag", flagId: "flag.glass-orchard-returned", value: true }],
+    },
+  ],
+  "beat.hub.interlude-iona-7.005": [
+    {
+      id: "variant.hub.interlude-iona-7.005.vault-defeat",
+      speakerId: "character.iona-7",
+      text: "The Witness Vault drove us out with part of my record still sealed inside. I will not call the missing piece consent.",
+      audioId: "audio.hub.interlude-iona-7.005.vault-defeat",
+      conditions: [{ type: "encounter-outcome", encounterId: "encounter.drowned.witness-vault", outcome: "defeated" }],
+    },
+    {
+      id: "variant.hub.interlude-iona-7.005.memory-control",
+      speakerId: "character.iona-7",
+      text: "The memories the Array returned are in my keeping now. This missing minute is mine to recover or leave unfinished.",
+      audioId: "audio.hub.interlude-iona-7.005.memory-control",
+      conditions: [{ type: "flag", flagId: "flag.iona-controls-memory", value: true }],
+    },
+    {
+      id: "variant.hub.interlude-iona-7.005.self-naming",
+      speakerId: "character.iona-7",
+      text: "The station struck out person and property. Each synthetic mind wrote its own name in the space between.",
+      audioId: "audio.hub.interlude-iona-7.005.self-naming",
+      conditions: [{ type: "flag", flagId: "flag.synthetic-self-naming", value: true }],
+    },
+  ],
+  "beat.hub.interlude-caldrin.005": [
+    {
+      id: "variant.hub.interlude-caldrin.005.culpable-testimony",
+      speakerId: "character.caldrin",
+      text: "You named my guilt and required my testimony. I will speak the dead soldiers' names before I speak of honor.",
+      audioId: "audio.hub.interlude-caldrin.005.culpable-testimony",
+      conditions: [
+        { type: "flag", flagId: "flag.caldrin-culpable", value: true },
+        { type: "promise", promiseId: "promise.caldrin-testify" },
+      ],
+    },
+    {
+      id: "variant.hub.interlude-caldrin.005.absolved",
+      speakerId: "character.caldrin",
+      text: "You absolved me because my warning saved lives. The graves have not become lighter.",
+      audioId: "audio.hub.interlude-caldrin.005.absolved",
+      conditions: [{ type: "flag", flagId: "flag.caldrin-absolved", value: true }],
+    },
+    {
+      id: "variant.hub.interlude-caldrin.005.first-shot",
+      speakerId: "character.caldrin",
+      text: "Theron ordered the first shot. Knowing whose voice began the killing does not erase the charge I led after it.",
+      audioId: "audio.hub.interlude-caldrin.005.first-shot",
+      conditions: [{ type: "knowledge", knowledgeId: "knowledge.theron-ordered-first-shot" }],
+    },
+  ],
+  "beat.hub.quiet-ledger.003": [
+    {
+      id: "variant.hub.quiet-ledger.003.high-strain",
+      speakerId: "narrator",
+      text: "The names blur into your own. For one breath, the ledger records you among the unpaid.",
+      audioId: "audio.hub.quiet-ledger.003.high-strain",
+      conditions: [{ type: "strain-at-least", value: 9 }],
+    },
+    {
+      id: "variant.hub.quiet-ledger.003.glass-hunter-defeat",
+      speakerId: "narrator",
+      text: "A new line gleams like an antler: the Larkglass neighbors who carried you from the Huntsman's last shape.",
+      audioId: "audio.hub.quiet-ledger.003.glass-hunter-defeat",
+      conditions: [{ type: "encounter-outcome", encounterId: "encounter.glass.hunter", outcome: "defeated" }],
+    },
+    {
+      id: "variant.hub.quiet-ledger.003.witness-vault-defeat",
+      speakerId: "narrator",
+      text: "One line dissolves into foam, preserving the witnesses the Vault kept beyond your reach.",
+      audioId: "audio.hub.quiet-ledger.003.witness-vault-defeat",
+      conditions: [{ type: "encounter-outcome", encounterId: "encounter.drowned.witness-vault", outcome: "defeated" }],
+    },
+    {
+      id: "variant.hub.quiet-ledger.003.crown-siege-defeat",
+      speakerId: "narrator",
+      text: "Floodwater beads across a fresh entry. Beneath it lie the soldiers claimed before the siege stopped.",
+      audioId: "audio.hub.quiet-ledger.003.crown-siege-defeat",
+      conditions: [{ type: "encounter-outcome", encounterId: "encounter.crown.siege", outcome: "defeated" }],
+    },
+  ],
+  "beat.hub.quiet-ledger.004": [
+    {
+      id: "variant.hub.quiet-ledger.004.preserve-separation",
+      speakerId: "narrator",
+      text: "Under separation, the ledger draws five clean borders and leaves the crossing-born outside every one.",
+      audioId: "audio.hub.quiet-ledger.004.preserve-separation",
+      conditions: [{ type: "promise", promiseId: "promise.preserve-separation" }],
+    },
+    {
+      id: "variant.hub.quiet-ledger.004.seek-confluence",
+      speakerId: "narrator",
+      text: "Under confluence, five columns buckle together. Their losses remain distinct even when the brass cannot separate them.",
+      audioId: "audio.hub.quiet-ledger.004.seek-confluence",
+      conditions: [{ type: "promise", promiseId: "promise.seek-confluence" }],
+    },
+    {
+      id: "variant.hub.quiet-ledger.004.break-divine-control",
+      speakerId: "narrator",
+      text: "Under mortal control, fingerprints gather beside every correction. The ledger finally knows whom to accuse.",
+      audioId: "audio.hub.quiet-ledger.004.break-divine-control",
+      conditions: [{ type: "promise", promiseId: "promise.break-divine-control" }],
+    },
+    {
+      id: "variant.hub.quiet-ledger.004.refuse-erasure",
+      speakerId: "narrator",
+      text: "Under refusal, erased names rise through the brass until the old accounting has nowhere left to hide.",
+      audioId: "audio.hub.quiet-ledger.004.refuse-erasure",
+      conditions: [{ type: "promise", promiseId: "promise.refuse-erasure" }],
+    },
+  ],
+  "beat.finale.last-pattern.002": [
+    {
+      id: "variant.finale.last-pattern.002.unobserved-people",
+      speakerId: "narrator",
+      text: "Behind the five skies, the Loom's dark vaults are crowded with people excluded from every finished world.",
+      audioId: "audio.finale.last-pattern.002.unobserved-people",
+      conditions: [{ type: "knowledge", knowledgeId: "knowledge.loom-stores-unobserved-people" }],
+    },
+    {
+      id: "variant.finale.last-pattern.002.high-strain",
+      speakerId: "narrator",
+      text: "The single scar opens behind your eyes. Every separated sky pulls against your bones.",
+      audioId: "audio.finale.last-pattern.002.high-strain",
+      conditions: [{ type: "strain-at-least", value: 9 }],
+    },
+  ],
+  "beat.finale.last-pattern.007": [
+    {
+      id: "variant.finale.last-pattern.007.furrow-resolve",
+      speakerId: "narrator",
+      text: "The dead Anchor's reflection touches the same joined runes that taught you the wreck was a vessel, not a tomb.",
+      audioId: "audio.finale.last-pattern.007.furrow-resolve",
+      conditions: [{ type: "encounter-outcome", encounterId: "encounter.prologue.burning-furrow", outcome: "victory-resolve" }],
+    },
+    {
+      id: "variant.finale.last-pattern.007.furrow-guard",
+      speakerId: "narrator",
+      text: "The dead Anchor stands behind your reflection as Caldrin did in the blue fire, shoulder set against the breach.",
+      audioId: "audio.finale.last-pattern.007.furrow-guard",
+      conditions: [{ type: "encounter-outcome", encounterId: "encounter.prologue.burning-furrow", outcome: "victory-guard" }],
+    },
+    {
+      id: "variant.finale.last-pattern.007.furrow-defeat",
+      speakerId: "narrator",
+      text: "Blue fire runs through the dead Anchor's reflection. The same wound still burns beneath your skin.",
+      audioId: "audio.finale.last-pattern.007.furrow-defeat",
+      conditions: [{ type: "encounter-outcome", encounterId: "encounter.prologue.burning-furrow", outcome: "defeated" }],
+    },
+  ],
+  "beat.finale.last-pattern.008": [
+    {
+      id: "variant.finale.last-pattern.008.living-weave",
+      speakerId: "narrator",
+      text: "Orchard consent, Array memory, and the Crown's shared oath gather behind you. Nettle, Iona-7, Caldrin, and the free settlements hold the pattern open.",
+      spokenText: "Orchard consent, Array memory, and the Crown's shared oath gather behind you. Nettle, Eye-oh-na Seven, Cal-drin, and the free settlements hold the pattern open.",
+      audioId: "audio.finale.last-pattern.008.living-weave",
+      conditions: [
+        { type: "knowledge", knowledgeId: "knowledge.glass-orchard-consent" },
+        { type: "knowledge", knowledgeId: "knowledge.drowned-array-memory" },
+        { type: "knowledge", knowledgeId: "knowledge.crown-shared-oath" },
+        { type: "loyalty-at-least", characterId: "character.nettle", value: 2 },
+        { type: "loyalty-at-least", characterId: "character.iona-7", value: 2 },
+        { type: "loyalty-at-least", characterId: "character.caldrin", value: 2 },
+        { type: "reputation-at-least", factionId: "faction.independents", value: 2 },
+      ],
+    },
+    {
+      id: "variant.finale.last-pattern.008.preserve-separation",
+      speakerId: "narrator",
+      text: "Your promise to preserve separation settles over the Key like five closing doors.",
+      audioId: "audio.finale.last-pattern.008.preserve-separation",
+      conditions: [{ type: "promise", promiseId: "promise.preserve-separation" }],
+    },
+    {
+      id: "variant.finale.last-pattern.008.seek-confluence",
+      speakerId: "narrator",
+      text: "Your promise of confluence draws five incompatible skies toward the Key's narrow point.",
+      audioId: "audio.finale.last-pattern.008.seek-confluence",
+      conditions: [{ type: "promise", promiseId: "promise.seek-confluence" }],
+    },
+    {
+      id: "variant.finale.last-pattern.008.break-divine-control",
+      speakerId: "narrator",
+      text: "Your promise to break divine control leaves mortal fingerprints bright across the Engine glass.",
+      audioId: "audio.finale.last-pattern.008.break-divine-control",
+      conditions: [{ type: "promise", promiseId: "promise.break-divine-control" }],
+    },
+    {
+      id: "variant.finale.last-pattern.008.refuse-erasure",
+      speakerId: "narrator",
+      text: "Your promise to refuse erasure fills the Engine glass with faces the Loom had finished forgetting.",
+      audioId: "audio.finale.last-pattern.008.refuse-erasure",
+      conditions: [{ type: "promise", promiseId: "promise.refuse-erasure" }],
+    },
+  ],
+  "beat.finale.severance.005": [
+    {
+      id: "variant.finale.severance.005.all-interludes",
+      speakerId: "narrator",
+      text: "Nettle's seed sprouts beside Iona-7's chosen minute and Caldrin's open oath. Perfect walls reduce all three to relics.",
+      spokenText: "Nettle's seed sprouts beside Eye-oh-na Seven's chosen minute and Cal-drin's open oath. Perfect walls reduce all three to relics.",
+      audioId: "audio.finale.severance.005.all-interludes",
+      conditions: [
+        { type: "flag", flagId: "flag.nettle-shared-debtless-seed", value: true },
+        { type: "flag", flagId: "flag.iona-shared-erased-minute", value: true },
+        { type: "flag", flagId: "flag.caldrin-left-oath-open", value: true },
+      ],
+    },
+    {
+      id: "variant.finale.severance.005.nettle-interlude",
+      speakerId: "narrator",
+      text: "Nettle's debtless seed opens once, then finds no crossing through which to scatter.",
+      audioId: "audio.finale.severance.005.nettle-interlude",
+      conditions: [{ type: "flag", flagId: "flag.nettle-shared-debtless-seed", value: true }],
+    },
+    {
+      id: "variant.finale.severance.005.iona-interlude",
+      speakerId: "narrator",
+      text: "The archivist keeps her erased minute, but the sealed worlds leave its answering voices unreachable.",
+      audioId: "audio.finale.severance.005.iona-interlude",
+      conditions: [{ type: "flag", flagId: "flag.iona-shared-erased-minute", value: true }],
+    },
+    {
+      id: "variant.finale.severance.005.caldrin-interlude",
+      speakerId: "narrator",
+      text: "Caldrin's unfinished oath remains blank where the separated living might have answered.",
+      audioId: "audio.finale.severance.005.caldrin-interlude",
+      conditions: [{ type: "flag", flagId: "flag.caldrin-left-oath-open", value: true }],
+    },
+  ],
+  "beat.finale.confluence.006": [
+    {
+      id: "variant.finale.confluence.006.all-interludes",
+      speakerId: "narrator",
+      text: "Nettle's debtless seed roots beside the archivist's unarchived minute while Caldrin's open oath waits for signatures from every shore.",
+      spokenText: "Nettle's debtless seed roots beside the archivist's unarchived minute while Cal-drin's open oath waits for signatures from every shore.",
+      audioId: "audio.finale.confluence.006.all-interludes",
+      conditions: [
+        { type: "flag", flagId: "flag.nettle-shared-debtless-seed", value: true },
+        { type: "flag", flagId: "flag.iona-shared-erased-minute", value: true },
+        { type: "flag", flagId: "flag.caldrin-left-oath-open", value: true },
+      ],
+    },
+    {
+      id: "variant.finale.confluence.006.nettle-interlude",
+      speakerId: "narrator",
+      text: "Nettle plants the debtless seed where all five soils meet; its roots accept no owner's mark.",
+      audioId: "audio.finale.confluence.006.nettle-interlude",
+      conditions: [{ type: "flag", flagId: "flag.nettle-shared-debtless-seed", value: true }],
+    },
+    {
+      id: "variant.finale.confluence.006.iona-interlude",
+      speakerId: "narrator",
+      text: "The archivist publishes her erased minute intact, including every gap the new world cannot explain.",
+      audioId: "audio.finale.confluence.006.iona-interlude",
+      conditions: [{ type: "flag", flagId: "flag.iona-shared-erased-minute", value: true }],
+    },
+    {
+      id: "variant.finale.confluence.006.caldrin-interlude",
+      speakerId: "narrator",
+      text: "Caldrin carries his unfinished oath from district to district until the displaced write its final line.",
+      spokenText: "Cal drin carries his unfinished oath from district to district until the displaced write its final line.",
+      audioId: "audio.finale.confluence.006.caldrin-interlude",
+      conditions: [{ type: "flag", flagId: "flag.caldrin-left-oath-open", value: true }],
+    },
+  ],
+  "beat.finale.crowned-engine.006": [
+    {
+      id: "variant.finale.crowned-engine.006.all-interludes",
+      speakerId: "narrator",
+      text: "Nettle plants the debtless seed beside the council rail. Iona-7 archives her missing minute there, and Caldrin hangs his open oath above the chair.",
+      spokenText: "Nettle plants the debtless seed beside the council rail. Eye-oh-na Seven archives her missing minute there, and Cal-drin hangs his open oath above the chair.",
+      audioId: "audio.finale.crowned-engine.006.all-interludes",
+      conditions: [
+        { type: "flag", flagId: "flag.nettle-shared-debtless-seed", value: true },
+        { type: "flag", flagId: "flag.iona-shared-erased-minute", value: true },
+        { type: "flag", flagId: "flag.caldrin-left-oath-open", value: true },
+      ],
+    },
+    {
+      id: "variant.finale.crowned-engine.006.nettle-interlude",
+      speakerId: "narrator",
+      text: "Nettle plants the debtless seed beside the council rail, where no ruler may claim its fruit.",
+      audioId: "audio.finale.crowned-engine.006.nettle-interlude",
+      conditions: [{ type: "flag", flagId: "flag.nettle-shared-debtless-seed", value: true }],
+    },
+    {
+      id: "variant.finale.crowned-engine.006.iona-interlude",
+      speakerId: "narrator",
+      text: "Iona-7 enters her erased minute into the public record and marks every official copy incomplete.",
+      spokenText: "Eye-oh-na Seven enters her erased minute into the public record and marks every official copy incomplete.",
+      audioId: "audio.finale.crowned-engine.006.iona-interlude",
+      conditions: [{ type: "flag", flagId: "flag.iona-shared-erased-minute", value: true }],
+    },
+    {
+      id: "variant.finale.crowned-engine.006.caldrin-interlude",
+      speakerId: "narrator",
+      text: "Caldrin hangs his unfinished oath above the council chair, its blank line reserved for those governed next.",
+      audioId: "audio.finale.crowned-engine.006.caldrin-interlude",
+      conditions: [{ type: "flag", flagId: "flag.caldrin-left-oath-open", value: true }],
+    },
+  ],
+  "beat.finale.silence.006": [
+    {
+      id: "variant.finale.silence.006.all-interludes",
+      speakerId: "narrator",
+      text: "Nettle carries the debtless seed, the archivist carries her chosen minute, and the oathkeeper carries his open vow beyond the Engine's reach.",
+      audioId: "audio.finale.silence.006.all-interludes",
+      conditions: [
+        { type: "flag", flagId: "flag.nettle-shared-debtless-seed", value: true },
+        { type: "flag", flagId: "flag.iona-shared-erased-minute", value: true },
+        { type: "flag", flagId: "flag.caldrin-left-oath-open", value: true },
+      ],
+    },
+    {
+      id: "variant.finale.silence.006.nettle-interlude",
+      speakerId: "narrator",
+      text: "Nettle carries the debtless seed between unstable shores, letting each new garden choose whether to receive it.",
+      audioId: "audio.finale.silence.006.nettle-interlude",
+      conditions: [{ type: "flag", flagId: "flag.nettle-shared-debtless-seed", value: true }],
+    },
+    {
+      id: "variant.finale.silence.006.iona-interlude",
+      speakerId: "narrator",
+      text: "Iona-7 keeps the erased minute outside every master archive, copying it only for witnesses she chooses.",
+      spokenText: "Eye-oh-na Seven keeps the erased minute outside every master archive, copying it only for witnesses she chooses.",
+      audioId: "audio.finale.silence.006.iona-interlude",
+      conditions: [{ type: "flag", flagId: "flag.iona-shared-erased-minute", value: true }],
+    },
+    {
+      id: "variant.finale.silence.006.caldrin-interlude",
+      speakerId: "narrator",
+      text: "Caldrin leaves his oath unfinished and asks each local truce to supply its own final words.",
+      audioId: "audio.finale.silence.006.caldrin-interlude",
+      conditions: [{ type: "flag", flagId: "flag.caldrin-left-oath-open", value: true }],
+    },
+  ],
+  "beat.finale.living-weave.001": [
+    {
+      id: "variant.finale.living-weave.001.all-interludes",
+      speakerId: "narrator",
+      text: "You open your hand. Nettle brings a seed without debt, Iona-7 a minute she owns, and Caldrin an oath still open to the living.",
+      spokenText: "You open your hand. Nettle brings a seed without debt, Eye-oh-na Seven a minute she owns, and Cal-drin an oath still open to the living.",
+      audioId: "audio.finale.living-weave.001.all-interludes",
+      conditions: [
+        { type: "flag", flagId: "flag.nettle-shared-debtless-seed", value: true },
+        { type: "flag", flagId: "flag.iona-shared-erased-minute", value: true },
+        { type: "flag", flagId: "flag.caldrin-left-oath-open", value: true },
+      ],
+    },
+    {
+      id: "variant.finale.living-weave.001.high-strain",
+      speakerId: "narrator",
+      text: "Your hand will not stop shaking. Three companions close their hands around it until the Key steadies.",
+      audioId: "audio.finale.living-weave.001.high-strain",
+      conditions: [{ type: "strain-at-least", value: 9 }],
+    },
+  ],
+} satisfies Record<string, NonNullable<Beat["variants"]>>;
 
 function voicedBeats(sceneId: string, lines: readonly Line[]): Beat[] {
   return lines.map(([speakerId, text, spokenText], index) => {
     const sequence = String(index + 1).padStart(3, "0");
+    const id = `beat.${sceneId}.${sequence}`;
+    const variants = beatVariants[id as keyof typeof beatVariants];
     return {
-      id: `beat.${sceneId}.${sequence}`,
+      id,
       speakerId,
       text,
       ...(spokenText ? { spokenText } : {}),
       audioId: `audio.${sceneId}.${sequence}`,
+      ...(variants ? { variants } : {}),
     };
   });
 }
@@ -269,7 +656,7 @@ const scenes: Scene[] = [
       ["character.caldrin", "The March sky becomes one sky again. Its oaths settle into familiar weight."],
       ["narrator", "Helix instruments clear. Briar paths close. The lamps of Hollow Nocturne stop reflecting foreign stars."],
       ["character.tessera-voss", "The collision-born vanish without wounds or graves. Only the Quiet Ledger keeps their count."],
-      ["narrator", "Nettle retains an empty seed. Iona-7 keeps a minute that now contains only static. Caldrin leaves one oath unfinished."],
+      ["narrator", "Three companions watch the doors close. Whatever they carried from the crossings now belongs to separate skies."],
       ["narrator", "Trade ends between the worlds, along with the wars that followed open doors. Each reality inherits a smaller peace."],
       ["narrator", "You answer the dead Anchor by preserving what can still be preserved, while accepting who preservation excludes."],
       ["narrator", "The Loom sleeps behind perfect walls. Sometimes, at dusk, those walls ring with names no living tongue remembers."],
@@ -367,7 +754,11 @@ export const hubFinaleFragment: ContentFragment = {
     ...scenes.map((scene) => scene.imageId),
   ],
   audioAssets: scenes.flatMap((scene) =>
-    scene.beats.flatMap((beat) => (beat.audioId ? [beat.audioId] : [])),
+    scene.beats.flatMap((beat) =>
+      authoredBeatRealizations(beat).flatMap((realization) =>
+        realization.audioId ? [realization.audioId] : [],
+      ),
+    ),
   ),
   worlds: [],
   characters,

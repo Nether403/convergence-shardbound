@@ -8,7 +8,9 @@ An illustrated, fully authored text adventure about realities whose narrative la
 - 22 illustrated characters and five world plates
 - Five endings
 - 70 generated still images
-- 260 voiced narrator/NPC lines across 19 speaking roles
+- 329 voiced narrator/NPC realizations, including conditional reactions, across 19 speaking roles
+- Optional 25-second hybrid opening cinematic with a canonical local-only fallback
+- Optional hybrid companion cutscenes for Nettle, Iona-7, and Caldrin interludes
 - 18 sound effects and six looping ambience beds
 - autosave, Continue, three manual slots, and validated JSON import/export
 - state-aware campaign simulation proving all five endings and no canonical dead ends
@@ -32,7 +34,7 @@ npm run assets:images -- --check
 npm run assets:audio:audit
 ```
 
-`npm run check` performs strict type checking, linting, 111 unit/content tests, and the production build. Playwright covers 14 desktop/mobile journeys, the complete prologue, encounter play/reload, autosave reload, manual slots, JSON import/export, real Ogg delivery, controls, console cleanliness, and accessibility.
+`npm run check` performs strict type checking, linting, 149 unit/content tests, and the production build. Playwright covers 20 desktop/mobile journeys, conditional dialogue reloads, the complete prologue, encounter play/reload, autosave reload, manual slots, JSON import/export, real Ogg delivery, controls, console cleanliness, and accessibility.
 
 ## Encounters
 

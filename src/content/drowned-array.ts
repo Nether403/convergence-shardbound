@@ -1,4 +1,5 @@
 import type { ContentFragment } from "./fragments";
+import { authoredBeatRealizations } from "./beats";
 import type { Scene } from "./schema";
 
 const drownedArrayScenes: Scene[] = [
@@ -363,7 +364,49 @@ const drownedArrayScenes: Scene[] = [
       { id: "beat.drowned.return.002", speakerId: "character.mara-venn", text: "The Array is stable. Not innocent. Stable will have to be honest enough.", audioId: "audio.drowned.return.002" },
       { id: "beat.drowned.return.003", speakerId: "character.lattice-nine", text: "All future observations will retain the names of their costs.", audioId: "audio.drowned.return.003" },
       { id: "beat.drowned.return.004", speakerId: "character.nerion-tidebound", text: "The sea releases those who answer their oaths. It remembers the rest.", audioId: "audio.drowned.return.004" },
-      { id: "beat.drowned.return.005", speakerId: "character.iona-7", text: "I remember why they forbade me. I also remember surviving them.", audioId: "audio.drowned.return.005" },
+      {
+        id: "beat.drowned.return.005",
+        speakerId: "character.iona-7",
+        text: "I remember why they forbade me. I also remember surviving them.",
+        audioId: "audio.drowned.return.005",
+        variants: [
+          {
+            id: "variant.drowned.return.005.witness-vault-defeated",
+            speakerId: "character.iona-7",
+            text: "The Witness Vault nearly erased us. We survived it, even with part of the record gone.",
+            audioId: "audio.drowned.return.005.witness-vault-defeated",
+            conditions: [{ type: "encounter-outcome", encounterId: "encounter.drowned.witness-vault", outcome: "defeated" }],
+          },
+          {
+            id: "variant.drowned.return.005.iona-trust",
+            speakerId: "character.iona-7",
+            text: "You trusted my choices when they mattered. I trust you with what comes after.",
+            audioId: "audio.drowned.return.005.iona-trust",
+            conditions: [{ type: "loyalty-at-least", characterId: "character.iona-7", value: 2 }],
+          },
+          {
+            id: "variant.drowned.return.005.iona-controls-memory",
+            speakerId: "character.iona-7",
+            text: "These memories are mine to keep, open, or refuse. No one else decides what I remember.",
+            audioId: "audio.drowned.return.005.iona-controls-memory",
+            conditions: [{ type: "flag", flagId: "flag.iona-controls-memory", value: true }],
+          },
+          {
+            id: "variant.drowned.return.005.synthetic-self-naming",
+            speakerId: "character.iona-7",
+            text: "The audit did not name us. We named ourselves, and I choose Iona-7.",
+            audioId: "audio.drowned.return.005.synthetic-self-naming",
+            conditions: [{ type: "flag", flagId: "flag.synthetic-self-naming", value: true }],
+          },
+          {
+            id: "variant.drowned.return.005.synthetic-personhood-recognized",
+            speakerId: "character.iona-7",
+            text: "The Array recognizes me as a person now. Its verdict cannot create me, but it can no longer call me property.",
+            audioId: "audio.drowned.return.005.synthetic-personhood-recognized",
+            conditions: [{ type: "flag", flagId: "flag.synthetic-personhood-recognized", value: true }],
+          },
+        ],
+      },
       { id: "beat.drowned.return.006", speakerId: "narrator", text: "The Spindle Key opens a dry door in the air. The Stillpoint waits beyond it.", audioId: "audio.drowned.return.006" },
     ],
     choices: [
@@ -391,7 +434,9 @@ export const drownedArrayFragment: ContentFragment = {
     ...drownedArrayScenes.map((scene) => scene.imageId),
   ],
   audioAssets: drownedArrayScenes.flatMap((scene) =>
-    scene.beats.flatMap((beat) => (beat.audioId ? [beat.audioId] : [])),
+    scene.beats.flatMap(authoredBeatRealizations).flatMap((realization) =>
+      realization.audioId ? [realization.audioId] : [],
+    ),
   ),
   worlds: [],
   characters: [

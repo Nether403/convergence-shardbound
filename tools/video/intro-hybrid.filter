@@ -1,0 +1,13 @@
+[0:v]scale=1536:1024,zoompan=z='min(1.075,1+0.00012*on)':x='if(between(on,270,425),0,(iw-iw/zoom)*0.56)':y='(ih-ih/zoom)*0.48':d=1:s=1280x720:fps=25,trim=duration=25,setpts=PTS-STARTPTS,colorchannelmixer=rr=0.88:gg=0.86:bb=0.78,eq=contrast=1.04:saturation=0.88,fade=t=in:st=1.15:d=0.55,fade=t=out:st=22.8:d=0.45[base];
+[1:v]trim=duration=2.946,setpts=PTS-STARTPTS,scale=300:533:force_original_aspect_ratio=increase,crop=300:533,setsar=1,pad=324:557:12:12:color=0xe9e2cf,drawbox=x=0:y=0:w=iw:h=ih:color=0x171713:t=3,format=yuva420p,fade=t=in:st=0:d=0.2:alpha=1,fade=t=out:st=2.7:d=0.2:alpha=1,setpts=PTS+13.8/TB[insert];
+[base][insert]overlay=x=W-w-42:y=78:eof_action=pass:enable='between(t,13.8,16.75)'[composite];
+[composite]drawbox=x=0:y=0:w=iw:h=ih:color=0x11100d:t=fill:enable='between(t,0,1.15)',drawbox=x=0:y=0:w=iw:h=ih:color=0x11100d:t=fill:enable='between(t,23.25,25)',drawbox=x=64:y=53:w=4:h=67:color=0xdc6349:t=fill:enable='between(t,0,1.15)',drawtext=fontfile='C\:/Windows/Fonts/consola.ttf':text='CONVERGENCE ARCHIVE / RECOVERED SIGNAL 01':x=86:y=54:fontsize=17:fontcolor=0x72b9b2:enable='between(t,0,1.15)',drawtext=fontfile='C\:/Windows/Fonts/georgia.ttf':text='THE FALLING DRAGON':x=84:y=80:fontsize=42:fontcolor=0xf3eddc:enable='between(t,0,1.15)',drawbox=x=912:y=625:w=326:h=39:color=0x171713@0.88:t=fill:enable='between(t,13.8,16.75)',drawtext=fontfile='C\:/Windows/Fonts/consola.ttf':text='IONA-7 / SIGNAL RESTORED':x=930:y=638:fontsize=15:fontcolor=0x72b9b2:enable='between(t,13.8,16.75)',drawtext=fontfile='C\:/Windows/Fonts/georgiab.ttf':text='SHARDBOUND':x=(w-text_w)/2:y=278:fontsize=82:fontcolor=0xf3eddc:enable='between(t,23.25,25)',drawtext=fontfile='C\:/Windows/Fonts/consola.ttf':text='THE CONVERGENCE':x=(w-text_w)/2:y=376:fontsize=21:fontcolor=0xdc6349:enable='between(t,23.25,25)',drawtext=fontfile='C\:/Windows/Fonts/consola.ttf':text='WHEN WORLDS COLLIDE, THEIR RULES COLLIDE TOO':x=(w-text_w)/2:y=424:fontsize=14:fontcolor=0x72b9b2:enable='between(t,23.25,25)'[video];
+[2:a]adelay=1200|1200,volume=1.0[voice1];
+[3:a]adelay=10850|10850,volume=1.0[voice2];
+[4:a]adelay=13800|13800,volume=1.0[voice3];
+[5:a]adelay=16950|16950,volume=1.0[voice4];
+[6:a]atrim=duration=25,volume=0.24,afade=t=in:st=0:d=1.0,afade=t=out:st=22.8:d=2.2[ambience];
+[7:a]adelay=300|300,volume=0.28[surge];
+[8:a]adelay=16650|16650,volume=0.72[impact];
+[9:a]adelay=13550|13550,volume=0.32[flicker];
+[voice1][voice2][voice3][voice4][ambience][surge][impact][flicker]amix=inputs=8:duration=longest:normalize=0,alimiter=limit=0.92,atrim=duration=25,afade=t=out:st=24:d=1[audio]

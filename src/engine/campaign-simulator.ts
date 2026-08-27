@@ -51,11 +51,14 @@ function stateKey(state: GameState, checkMode: "all" | "deterministic"): string 
   );
   return JSON.stringify({
     currentSceneId: state.currentSceneId,
+    tags: [...state.tags].sort(),
+    vitality: state.vitality,
     reputationEligibility,
     loyaltyEligibility,
     flags: Object.fromEntries(Object.entries(state.flags).sort()),
     knowledge: [...state.knowledge].sort(),
     promises: [...state.promises].sort(),
+    encounterOutcomes: Object.fromEntries(Object.entries(state.encounterOutcomes).sort()),
   });
 }
 

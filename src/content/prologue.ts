@@ -43,6 +43,9 @@ export const prologueContent: GameContent = {
     "audio.prologue.burning-furrow.003",
     "audio.prologue.burning-furrow.004",
     "audio.prologue.other-anchor.001",
+    "audio.prologue.other-anchor.001.reaction-resolve-signal-reader",
+    "audio.prologue.other-anchor.001.reaction-guard-vanguard",
+    "audio.prologue.other-anchor.001.reaction-defeated-wounded",
     "audio.prologue.other-anchor.002",
     "audio.prologue.other-anchor.003",
     "audio.prologue.other-anchor.004",
@@ -62,6 +65,13 @@ export const prologueContent: GameContent = {
     "audio.hub.stillpoint.001",
     "audio.hub.stillpoint.002",
     "audio.hub.stillpoint.003",
+    "audio.hub.stillpoint.003.reaction-all-regions",
+    "audio.hub.stillpoint.003.reaction-glass-drowned",
+    "audio.hub.stillpoint.003.reaction-glass-crown",
+    "audio.hub.stillpoint.003.reaction-drowned-crown",
+    "audio.hub.stillpoint.003.reaction-glass",
+    "audio.hub.stillpoint.003.reaction-drowned",
+    "audio.hub.stillpoint.003.reaction-crown",
   ],
   worlds: [
     {
@@ -279,6 +289,50 @@ export const prologueContent: GameContent = {
           speakerId: "narrator",
           text: "The pilot wears your face. Older at the eyes, dead at the throat, they grip a black spindle no longer than a finger.",
           audioId: "audio.prologue.other-anchor.001",
+          variants: [
+            {
+              id: "variant.prologue.other-anchor.001.resolve-signal-reader",
+              speakerId: "character.iona-7",
+              text: "The pilot wears your face, older at the eyes and dead at the throat. The joined runes still answer your reading. Signal-reader, that spindle was waiting for someone who could make two laws speak.",
+              audioId: "audio.prologue.other-anchor.001.reaction-resolve-signal-reader",
+              conditions: [
+                {
+                  type: "encounter-outcome",
+                  encounterId: "encounter.prologue.burning-furrow",
+                  outcome: "victory-resolve",
+                },
+                { type: "tag", tagId: "tag.signal-reader" },
+              ],
+            },
+            {
+              id: "variant.prologue.other-anchor.001.guard-vanguard",
+              speakerId: "character.caldrin",
+              text: "The pilot wears your face, older at the eyes and dead at the throat. Vanguard, we broke one line to reach this one. Hold until we know what that spindle guards.",
+              audioId: "audio.prologue.other-anchor.001.reaction-guard-vanguard",
+              conditions: [
+                {
+                  type: "encounter-outcome",
+                  encounterId: "encounter.prologue.burning-furrow",
+                  outcome: "victory-guard",
+                },
+                { type: "tag", tagId: "tag.vanguard" },
+              ],
+            },
+            {
+              id: "variant.prologue.other-anchor.001.defeated-wounded",
+              speakerId: "character.nettle",
+              text: "The dead pilot wears your face, and the furrow's fire is still moving under your skin. Do not reach for the spindle yet. One wound at a time; decide which one is yours first.",
+              audioId: "audio.prologue.other-anchor.001.reaction-defeated-wounded",
+              conditions: [
+                {
+                  type: "encounter-outcome",
+                  encounterId: "encounter.prologue.burning-furrow",
+                  outcome: "defeated",
+                },
+                { type: "vitality-at-most", value: 1 },
+              ],
+            },
+          ],
         },
         {
           id: "beat.prologue.other-anchor.002",
@@ -525,6 +579,70 @@ export const prologueContent: GameContent = {
           speakerId: "character.iona-7",
           text: "The region routes are forming. For now, we can review how we arrived.",
           audioId: "audio.hub.stillpoint.003",
+          variants: [
+            {
+              id: "variant.hub.stillpoint.003.all-regions",
+              speakerId: "character.iona-7",
+              text: "Glass, drowned memory, and crown-fire now hold steady in the same record. All three regional truths are here. The Axis Engine can no longer pretend they arrived alone.",
+              audioId: "audio.hub.stillpoint.003.reaction-all-regions",
+              conditions: [
+                { type: "flag", flagId: "flag.region.glass-complete", value: true },
+                { type: "flag", flagId: "flag.region.drowned-complete", value: true },
+                { type: "flag", flagId: "flag.region.crown-complete", value: true },
+              ],
+            },
+            {
+              id: "variant.hub.stillpoint.003.glass-drowned",
+              speakerId: "character.iona-7",
+              text: "The Orchard's bargains and the Array's drowned memories now share one route through the Stillpoint. The oath-lit door is the last region still withholding its truth.",
+              audioId: "audio.hub.stillpoint.003.reaction-glass-drowned",
+              conditions: [
+                { type: "flag", flagId: "flag.region.glass-complete", value: true },
+                { type: "flag", flagId: "flag.region.drowned-complete", value: true },
+              ],
+            },
+            {
+              id: "variant.hub.stillpoint.003.glass-crown",
+              speakerId: "character.iona-7",
+              text: "The Orchard's bargains and the Crown's unfinished oaths are holding in the same pattern. Only the drowned route remains dark to us.",
+              audioId: "audio.hub.stillpoint.003.reaction-glass-crown",
+              conditions: [
+                { type: "flag", flagId: "flag.region.glass-complete", value: true },
+                { type: "flag", flagId: "flag.region.crown-complete", value: true },
+              ],
+            },
+            {
+              id: "variant.hub.stillpoint.003.drowned-crown",
+              speakerId: "character.iona-7",
+              text: "The Array's recovered witness and the Crown's open oath now answer one another across the Nexus. The glass door is the last route without a returned truth.",
+              audioId: "audio.hub.stillpoint.003.reaction-drowned-crown",
+              conditions: [
+                { type: "flag", flagId: "flag.region.drowned-complete", value: true },
+                { type: "flag", flagId: "flag.region.crown-complete", value: true },
+              ],
+            },
+            {
+              id: "variant.hub.stillpoint.003.glass",
+              speakerId: "character.nettle",
+              text: "The thorn door has gone quiet behind us. The Orchard kept what it chose and named what it owed. Two regional truths are still beyond the Stillpoint.",
+              audioId: "audio.hub.stillpoint.003.reaction-glass",
+              conditions: [{ type: "flag", flagId: "flag.region.glass-complete", value: true }],
+            },
+            {
+              id: "variant.hub.stillpoint.003.drowned",
+              speakerId: "character.iona-7",
+              text: "The flooded route is archived without being buried. One regional truth has reached the Stillpoint; the glass and oath-lit doors remain.",
+              audioId: "audio.hub.stillpoint.003.reaction-drowned",
+              conditions: [{ type: "flag", flagId: "flag.region.drowned-complete", value: true }],
+            },
+            {
+              id: "variant.hub.stillpoint.003.crown",
+              speakerId: "character.caldrin",
+              text: "The oath-lit road has carried its answer home, though it left no easy ending behind. The glass and flooded doors still wait for us.",
+              audioId: "audio.hub.stillpoint.003.reaction-crown",
+              conditions: [{ type: "flag", flagId: "flag.region.crown-complete", value: true }],
+            },
+          ],
         },
       ],
       choices: [
